@@ -359,7 +359,7 @@ LivePage
     InterviewHeader (role, timer, progress, Live chip)
     VoiceOrb (state: speaking | listening | thinking, driven by agent attributes)
     Captions (last agent + candidate lines, aria-live=polite)
-    Controls (mute, end with confirm)
+    Controls (camera status, repeat question, end with confirm; no mute, see §31)
     ReconnectOverlay (ConnectionState ≠ Connected → spinner, saved-progress note, auto-rejoin)
 ```
 Agent publishes `agent_state` and `q_index` as participant attributes, so the UI never guesses.
