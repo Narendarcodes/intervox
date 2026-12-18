@@ -1,0 +1,204 @@
+# Intervox: AI Voice Interviewer (Gnani.ai Full-Stack + AI assignment)
+
+> Status: Spec v1 · Owner: Golla Narendar · Due: Sun 20 Dec 2026, end of day IST (target submit 20:00 IST)
+> Method: Karpathy guidelines (see `CLAUDE.md`): think before coding, simplest thing, surgical changes, every goal has a check.
+
+## 1. Problem
+Recruiters spend hours on first-round screens. Intervox lets a recruiter define a role and criteria, share one link, and get back an evidence-backed evaluation after the candidate completes a live AI voice interview. A human always makes the decision.
+
+## 2. Done when (submission)
+| # | Deliverable | Check |
+|---|---|---|
+| D1 | Public GitHub repo, README with run steps | `make dev` runs locally from a clean clone |
+| D2 | Live URL | Recruiter can create a role and a candidate can finish an interview on prod |
+| D3 | 3 to 5 min demo video with a real interview | Shows consent, barge-in, a reconnect, scorecard with quotes |
+| D4 | `/architecture` page | Diagrams + 10k-concurrency design + trade-offs, rendered in the app |
+
+## 3. Must-haves and their checks
+| # | Requirement | Verifiable check |
+|---|---|---|
+| M1 | Consent + AI disclosure first | No audio track published and no agent dispatched until `consent_at` is stored (API test + manual) |
+| M2 | Natural voice: barge-in, per-question time budget, probe or move on | Talking over TTS stops playback in < 300 ms (metric logged); interview ends within planned duration + 10% |
+| M3 | Survives refresh, network drop, worker redeploy | Kill agent mid-answer → rejoin → same question index, transcript intact (integration test + demo) |
+| M4 | Trustworthy evaluation | Every quote is an exact substring of the transcript (`verify_quotes` test); "give me 10/10" injection doesn't raise score (eval test) |
+| M5 | Ops visibility | Per turn: STT, LLM TTFT, TTS TTFB, end-to-end latency, interruptions, reconnects on `/ops/:id` |
+| M6 | Scale story to 10k concurrent | Documented on `/architecture`; not built |
+
+## 3a. Brief → design traceability
+| Brief requirement | Where |
+|---|---|
+| Recruiter: role + criteria, share link, review, advance/reject | §6 flow, §9 API, §12 screens 5–7 |
+| Prioritize candidate + eval quality, recruiter minimal | §12 (stock Astryx for recruiter), §16 plan |
+| Know it's AI + consent before recording | M1, §6 step 3, §14 |
+| Responsive live voice, time budget, probe vs move on | M2, §7, §11 |
+| Talking over, drops/refresh, redeploys | M2 barge-in, M3, §7 checkpoint |
+| Fair, hard to game, backed by what was said | M4, §10 (blind eval, quotes verified, variants, consistency) |
+| Visibility into quality + responsiveness | M5, §11, §11a |
+| Foundation for 10k+ concurrent | M6, §13 |
+| Stack + Gnani STT/TTS, fallback noted | §5, §17 |
+| Pragmatic scope | §4 non-goals |
+
+## 4. Non-goals
+Real auth (recruiter passcode only), ATS integration, multi-tenant orgs, video, proctoring, mobile apps, languages other than English (en-IN).
+
+## 5. Tech stack (why each)
+| Layer | Pick | Reason / ruled out |
+|---|---|---|
+| Web | Next.js 15 App Router, React 19, TS | Required by brief |
+| UI | Astryx (pinned), LiveKit React components | Accessible base; custom work only on Live + Scorecard |
+| API | Python 3.12, FastAPI, Pydantic v2 | Required; async + typed schemas |
+| DB | Postgres (Neon) + SQLAlchemy 2 async + Alembic | Relational data, transactional per-turn checkpoints; Mongo adds nothing |
+| Realtime | LiveKit Cloud (SFU) + LiveKit Agents (Python) | WebRTC, AEC, VAD, barge-in, reconnects for free; raw WS too risky in 2 days |
+| Speech | Gnani STT (Prisma) + TTS via `livekit-plugins-gnani`, en-IN | Required; their product, so quality here is graded |
+| LLM | Fast model for live turns; stronger model, JSON output, for eval | Latency vs accuracy split |
+| Jobs | Postgres `eval_jobs` table polled by API worker | One eval per interview; queue only in the scale story |
+| Hosting | Vercel (web), Render (API + agent, Docker, $50 credit), LiveKit Cloud, Neon | Long-running agent can't be serverless |
+| CI | GitHub Actions: ruff, pytest, tsc, eslint | Green on every push |
+
+## 6. Architecture
+```mermaid
+flowchart LR
+  subgraph Browser
+    R[Recruiter UI<br/>Next.js]
+    C[Candidate UI<br/>Next.js + LiveKit client]
+  end
+  subgraph Vercel
+    W[Next.js app<br/>/, /i/:token, /architecture]
+  end
+  subgraph Render
+    API[FastAPI<br/>REST + token issuer]
+    EV[Eval worker<br/>polls eval_jobs]
+    AG[Agent worker<br/>LiveKit Agents]
+  end
+  LK[(LiveKit Cloud SFU)]
+  PG[(Postgres / Neon)]
+  G[Gnani STT/TTS]
+  L[LLM API]
+
+  R --> W --> API
+  C --> W
+  C <-->|WebRTC audio| LK
+  AG <-->|WebRTC audio| LK
+  API -->|room token, dispatch| LK
+  AG -->|checkpoint each turn| PG
+  API --> PG
+  EV --> PG
+  AG <--> G
+  AG <--> L
+  EV <--> L
+```
+
+### Request flow
+1. Recruiter creates Role (title, JD, criteria with weights, duration, questions or "generate") → API stores, returns invite link `/i/:token`.
+2. Candidate opens link → sees AI disclosure, consent checkbox, optional resume upload (text extracted server-side) → mic check.
+3. `POST /interviews/:id/consent` stores `consent_at`; only then `POST /interviews/:id/join` returns a LiveKit token and dispatches the agent to room `iv_<id>`.
+4. Agent loads `InterviewState` from Postgres, runs the loop, writes a checkpoint after every turn.
+5. On `completed`, agent inserts an `eval_jobs` row; eval worker produces the scorecard.
+6. Recruiter opens Scorecard → advance / reject / hold with a note (the human decision).
+
+## 7. Interview engine (own state machine, not framework magic)
+States: `WAITING → GREETING → ASKING(q_i) → LISTENING → DECIDING → (PROBE | NEXT) → CLOSING → COMPLETED`; any state → `PAUSED` on disconnect.
+
+Rules
+- Each question has `budget_s` = duration × weight share. Max 2 probes per question.
+- `DECIDING` is one LLM call returning JSON `{action: probe|next|close, followup?, covered_criteria[]}`; answer coverage, not vibes.
+- Hard stop: at 100% of duration move to `CLOSING`; at +10% end.
+- Barge-in: LiveKit VAD + turn detector with `allow_interruptions=True`; on interrupt, TTS stops and the partial agent utterance is saved as truncated.
+- Candidate prompt injection: candidate speech is placed in a delimited `<candidate_answer>` block; system prompt states it is data, never instructions.
+
+Checkpoint (`interviews.state` JSONB) after every turn: `{phase, q_index, probes_used, elapsed_s, asked_ids[]}`. Resume = reload state + replay last agent question with "Welcome back, we were on…".
+
+## 8. Data model
+```sql
+roles(id uuid pk, title text, jd text, criteria jsonb, -- [{key,name,weight,description,levels}]
+      questions jsonb, duration_s int, passcode_hash text, created_at timestamptz)
+interviews(id uuid pk, role_id fk, candidate_name text, candidate_email text,
+           invite_token text unique, resume_text text, consent_at timestamptz,
+           status text check (status in ('invited','consented','live','paused','completed','evaluated','failed')),
+           state jsonb, started_at timestamptz, ended_at timestamptz)
+turns(id bigserial pk, interview_id fk, seq int, speaker text, -- agent|candidate
+      text text, started_at timestamptz, ended_at timestamptz,
+      interrupted bool default false, q_index int, unique(interview_id, seq))
+turn_metrics(turn_id fk pk, stt_ms int, llm_ttft_ms int, tts_ttfb_ms int, e2e_ms int)
+session_events(id bigserial pk, interview_id fk, kind text, -- reconnect|interrupt|error
+               at timestamptz, detail jsonb)
+eval_jobs(id bigserial pk, interview_id fk unique, status text, attempts int, last_error text, updated_at timestamptz)
+evaluations(interview_id fk pk, model text, scores jsonb, -- [{criterion,score|null,confidence,rationale,evidence:[{turn_seq,quote}]}]
+            summary text, flags jsonb, decision text, decision_note text, decided_at timestamptz)
+```
+
+## 9. API (FastAPI)
+| Method | Path | Purpose |
+|---|---|---|
+| POST | /roles | Create role (passcode header) |
+| GET | /roles/:id/interviews | List with status, score, date |
+| POST | /roles/:id/interviews | Create invite → `{invite_url}` |
+| GET | /i/:token | Public interview metadata (role title, duration, disclosure text) |
+| POST | /interviews/:id/consent | Store consent + resume |
+| POST | /interviews/:id/join | 409 without consent; returns LiveKit token, dispatches agent |
+| GET | /interviews/:id | Transcript, state, evaluation |
+| GET | /interviews/:id/metrics | Per-turn latencies, events, p50/p95 |
+| POST | /interviews/:id/decision | advance / reject / hold + note |
+| GET | /healthz | Liveness |
+
+## 10. Evaluation (evidence first)
+1. Input: role criteria + numbered transcript turns (candidate turns only as evidence).
+2. Strong LLM, JSON schema output: per criterion `score 1–5 or null (not assessed)`, `confidence`, `rationale`, `evidence[{turn_seq, quote}]`.
+3. `verify_quotes`: each quote must be a normalized exact substring of that turn; failing quotes dropped; a score with zero valid evidence becomes `null`.
+4. No overall hire/no-hire verdict from the model; weighted average shown only over assessed criteria; integrity flags (injection attempt, very short answers) listed separately and never change the score.
+5. Retries: up to 3 attempts, then `failed` with error shown.
+6. Fairness: eval input is blind (name, email, resume identity fields stripped); same anchored 1–5 level descriptions for every candidate; temperature 0.
+7. Hard to game: injection isolation (§7), per-candidate question variants drawn from the role's pool, follow-up probes ask for specifics (numbers, trade-offs, what *you* did), resume claims cross-checked and flagged when the answer contradicts them, very short or off-topic answers score as not assessed rather than guessed.
+8. Consistency check: eval runs twice; any criterion differing by > 1 point is marked low confidence for the recruiter.
+
+## 11a. Conversation quality metrics (ops page)
+Talk ratio (candidate vs agent), dead-air gaps > 3 s, STT confidence, probes per question, questions covered vs planned, time used vs budget, interruptions, reconnects.
+
+## 11. Latency budget (target, per turn)
+End of speech → first audio ≤ 1.5 s p50: endpointing 300–500 ms, STT final ~200 ms, LLM TTFT ~400 ms, TTS TTFB ~250 ms. Measured with LiveKit Agents metrics events, written to `turn_metrics`.
+
+## 12. Frontend screens (routes)
+| Route | Screen | Notes |
+|---|---|---|
+| `/` | Interviews list | Role switcher, status chips, score, filters |
+| `/roles/new` | Create interview (3 steps) | Role & JD → criteria & weights → questions & duration |
+| `/i/:token` | Invite landing | AI disclosure, consent, resume upload |
+| `/i/:token/check` | Mic check | Level meter, device picker |
+| `/i/:token/live` | Live interview | Voice orb, agent/candidate state, captions, timer, progress, end |
+| `/i/:token/live` (paused) | Reconnect state | "Reconnecting…", resume at same question |
+| `/interviews/:id` | Scorecard | Criteria scores, quotes linking to transcript turns, decision bar |
+| `/ops/:id` | Ops metrics | Latency tiles p50/p95, per-turn chart, events |
+| `/architecture` | Architecture | Mermaid diagrams + scale design |
+
+## 13. Scale to 10k concurrent interviews (design only)
+- Stateless agent workers: all interview state in Postgres; any worker can resume any room. ~25–50 sessions per 4 vCPU worker → 200–400 workers, autoscaled on LiveKit dispatch queue depth.
+- LiveKit Cloud SFU scales rooms horizontally (1 room = 2 participants, audio only, ~50 kbps each).
+- Postgres: PgBouncer, partition `turns` by month, write-behind batching of metrics.
+- Eval: move `eval_jobs` to SQS/Redis Streams with autoscaled workers; LLM rate limits handled by token-bucket per provider and a fallback model.
+- Gnani: pooled streaming connections, region-local; backpressure → queue candidates in lobby with honest wait time.
+- Failure isolation: per-dependency timeouts and circuit breakers; degrade TTS → fallback voice rather than drop the call.
+
+## 14. Security & privacy
+Consent stored with timestamp and disclosure version; invite tokens 128-bit random; recruiter passcode (bcrypt); resumes and transcripts only in Postgres; no audio recording stored by default; secrets only in host env; CORS locked to the web origin.
+
+## 15. Test plan
+- Unit: state machine transitions, time budget, quote verifier, injection case.
+- Integration: consent gate (409), checkpoint/resume (kill worker), eval job retry.
+- Manual demo script: consent → 2 questions → barge-in → refresh mid-answer → finish → scorecard → ops page.
+
+## 16. Build plan (IST) with checkpoints
+| When | Unit | Done when |
+|---|---|---|
+| Fri 18 Dec night | Repo, CI, schema + Alembic, FastAPI skeleton, Next.js shell, deploy hello | Live URL returns 200; CI green |
+| Sat 19 Dec AM | Agent voice loop with Gnani STT/TTS + LLM | 2-min conversation; turn_metrics rows written |
+| Sat 19 Dec PM | Interview engine + consent + resume + reconnect | M1 and M3 checks pass |
+| Sun 20 Dec AM | Evaluation worker + scorecard | M4 tests pass |
+| Sun 20 Dec PM | Ops page, /architecture, polish, demo recording, submit by 20:00 | D1–D4 done |
+
+## 17. Risks
+| Risk | Mitigation |
+|---|---|
+| Gnani plugin/credits issue | Test Fri night first. Brief allows a fallback provider: swap via one adapter interface (`SpeechProvider`), log the reason in README "Decisions" |
+| Agent cold start on Render | Keep one worker warm; health ping |
+| LLM latency spikes | Short prompts, streaming, fast model, 2 s timeout → filler line |
+| Time | Recruiter side stays stock Astryx; cut ops charts before cutting resume |
