@@ -170,6 +170,25 @@ End of speech → first audio ≤ 1.5 s p50: endpointing 300–500 ms, STT final
 | `/ops/:id` | Ops metrics | Latency tiles p50/p95, per-turn chart, events |
 | `/architecture` | Architecture | Mermaid diagrams + scale design |
 
+## 12a. Effort split: candidate experience first
+Recruiter side is 3 stock Astryx screens (list, create, scorecard) with no custom design. Custom work goes to the candidate:
+- Clear speaking states (AI speaking / listening / thinking) on the voice orb, live captions, visible time and progress
+- Latency masking: short spoken acknowledgements while the LLM thinks; TTS streams from the first sentence
+- Graceful disruptions: barge-in stops TTS instantly; reconnect screen auto-rejoins with timer paused; "Can you repeat that?" handled as intent, not as an answer
+- Pre-join confidence: mic check with a heard-you test, headphone tip, honest duration
+- Accessible: keyboard operable, captions always on, works on mobile browsers
+
+## 13a. Seams that make 10k an evolution, not a rewrite
+Built now as small interfaces, swapped later without touching the interview logic:
+| Seam (built now) | Today | At 10k |
+|---|---|---|
+| `InterviewStore` (state + turns) | Postgres direct | Postgres + PgBouncer, partitioned turns |
+| `JobQueue` (eval) | Postgres table | SQS / Redis Streams |
+| `SpeechProvider`, `LLMProvider` | Gnani, one LLM | Pooled connections, fallback providers, per-provider rate limits |
+| Agent worker | 1 Render instance | Autoscaled pool on LiveKit dispatch depth |
+| Metrics sink | `turn_metrics` table | OpenTelemetry → time-series store |
+Rule: no interview state in worker memory, ever. That is what lets workers scale out and survive redeploys.
+
 ## 13. Scale to 10k concurrent interviews (design only)
 - Stateless agent workers: all interview state in Postgres; any worker can resume any room. ~25–50 sessions per 4 vCPU worker → 200–400 workers, autoscaled on LiveKit dispatch queue depth.
 - LiveKit Cloud SFU scales rooms horizontally (1 room = 2 participants, audio only, ~50 kbps each).
