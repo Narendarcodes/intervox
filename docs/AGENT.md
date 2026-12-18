@@ -3,6 +3,8 @@
 How the live interviewer works. Rules come from `docs/DECISIONS.md`; the flow logic is `specs/iv-5-engine.md`. This file covers what sits around the engine: wiring, the turn loop, prompts, latency, and failure handling.
 API names are from LiveKit Agents 1.x. Check them against `livekit-agents >= 1.9.1` and `livekit-plugins-gnani` when iv-4 starts.
 
+![Agent design](agent-design.svg)
+
 ## 1. Principle: the engine drives, the LLM only judges
 - The **engine** (pure, `engine.py`) decides every move: greet, ask, probe, next, close, strike, pause, resume.
 - The **LLM** is called once per answer, in `decide()`. It returns a judgement (quality, criteria covered) and, for a probe, the follow-up text. It never chooses what happens outside that JSON and never sees the rules it could argue with.

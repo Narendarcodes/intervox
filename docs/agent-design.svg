@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1010" viewBox="0 0 1600 1010" font-family="IBM Plex Sans, DejaVu Sans, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2A2520"/></marker></defs>
+<rect width="1600" height="1010" fill="#F6F1E8"/>
+<text x="40" y="50" font-size="26" font-weight="600" fill="#2A2520" text-anchor="start">Intervox: interviewer agent design</text>
+<text x="40" y="78" font-size="14" font-weight="400" fill="#6B6157" text-anchor="start">The engine drives every move. Mistral judges once per answer. Gnani via livekit-plugins-gnani. Everything runs on the VPS.</text>
+<rect x="40" y="110" width="300" height="820" rx="14" fill="none" stroke="#B9AE9F" stroke-width="1"/>
+<text x="56" y="138" font-size="13" font-weight="600" fill="#6B6157" text-anchor="start">CANDIDATE BROWSER</text>
+<text x="56" y="156" font-size="12" font-weight="400" fill="#6B6157" text-anchor="start">Next.js, localhost via SSH tunnel</text>
+<rect x="380" y="110" width="190" height="820" rx="14" fill="none" stroke="#B9AE9F" stroke-width="1"/>
+<text x="396" y="138" font-size="13" font-weight="600" fill="#6B6157" text-anchor="start">LIVEKIT SERVER</text>
+<text x="396" y="156" font-size="12" font-weight="400" fill="#6B6157" text-anchor="start">self-hosted on VPS</text>
+<rect x="600" y="110" width="620" height="820" rx="14" fill="none" stroke="#B9AE9F" stroke-width="1"/>
+<text x="616" y="138" font-size="13" font-weight="600" fill="#6B6157" text-anchor="start">AGENT WORKER</text>
+<text x="616" y="156" font-size="12" font-weight="400" fill="#6B6157" text-anchor="start">LiveKit Agents, Python</text>
+<rect x="1260" y="110" width="300" height="820" rx="14" fill="none" stroke="#B9AE9F" stroke-width="1"/>
+<text x="1276" y="138" font-size="13" font-weight="600" fill="#6B6157" text-anchor="start">DATA AND SERVICES</text>
+<rect x="60" y="170" width="260" height="90" rx="10" fill="#FFFDF9" stroke="#B9AE9F" stroke-width="1.2"/>
+<text x="74" y="196" font-size="15" font-weight="600" fill="#2A2520" text-anchor="start">Mic + camera tracks</text>
+<text x="74" y="217" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">published to the room</text>
+<text x="74" y="236" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">never recorded</text>
+<rect x="60" y="290" width="260" height="90" rx="10" fill="#FFFDF9" stroke="#B9AE9F" stroke-width="1.2"/>
+<text x="74" y="316" font-size="15" font-weight="600" fill="#2A2520" text-anchor="start">strikes.ts</text>
+<text x="74" y="337" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">tab hidden (visibilitychange)</text>
+<text x="74" y="356" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">mic or camera lost / revoked</text>
+<rect x="60" y="410" width="260" height="90" rx="10" fill="#FFFDF9" stroke="#B9AE9F" stroke-width="1.2"/>
+<text x="74" y="436" font-size="15" font-weight="600" fill="#2A2520" text-anchor="start">ControlBar</text>
+<text x="74" y="457" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">camera status, repeat, end</text>
+<text x="74" y="476" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">no Mute button</text>
+<rect x="60" y="530" width="260" height="90" rx="10" fill="#FFFDF9" stroke="#B9AE9F" stroke-width="1.2"/>
+<text x="74" y="556" font-size="15" font-weight="600" fill="#2A2520" text-anchor="start">VideoStage</text>
+<text x="74" y="577" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">8 felt-puppet clips</text>
+<text x="74" y="596" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">switched by agent_state</text>
+<rect x="60" y="650" width="260" height="110" rx="10" fill="#FFFDF9" stroke="#B9AE9F" stroke-width="1.2"/>
+<text x="74" y="676" font-size="15" font-weight="600" fill="#2A2520" text-anchor="start">Captions + overlays</text>
+<text x="74" y="697" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">interviewer words only</text>
+<text x="74" y="716" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">strike: 10 s, chance n of 3</text>
+<text x="74" y="735" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">reconnect: 10 min rejoin</text>
+<text x="475" y="205" font-size="12" font-weight="400" fill="#6B6157" text-anchor="middle">audio + video in</text>
+<text x="475" y="325" font-size="12" font-weight="400" fill="#6B6157" text-anchor="middle">data: incident</text>
+<text x="475" y="445" font-size="12" font-weight="400" fill="#6B6157" text-anchor="middle">data: control</text>
+<text x="475" y="565" font-size="12" font-weight="400" fill="#6B6157" text-anchor="middle">agent audio out,</text>
+<text x="475" y="583" font-size="12" font-weight="400" fill="#6B6157" text-anchor="middle">attributes</text>
+<text x="475" y="685" font-size="12" font-weight="400" fill="#6B6157" text-anchor="middle">captions stream</text>
+<rect x="620" y="165" width="580" height="200" rx="12" fill="none" stroke="#2A2520" stroke-width="1" stroke-dasharray="6 5"/>
+<text x="634" y="186" font-size="13" font-weight="600" fill="#2A2520" text-anchor="start">AgentSession</text>
+<rect x="632" y="198" width="124" height="80" rx="10" fill="#FFFDF9" stroke="#B9AE9F" stroke-width="1.2"/>
+<text x="646" y="224" font-size="13" font-weight="600" fill="#2A2520" text-anchor="start">Silero VAD</text>
+<text x="646" y="245" font-size="11.5" font-weight="400" fill="#6B6157" text-anchor="start">speech start,</text>
+<text x="646" y="264" font-size="11.5" font-weight="400" fill="#6B6157" text-anchor="start">speech stop</text>
+<rect x="770" y="198" width="140" height="80" rx="10" fill="#FFFDF9" stroke="#B9AE9F" stroke-width="1.2"/>
+<text x="784" y="224" font-size="13" font-weight="600" fill="#2A2520" text-anchor="start">Gnani STT</text>
+<text x="784" y="245" font-size="11.5" font-weight="400" fill="#6B6157" text-anchor="start">prisma-v3.0, en-IN</text>
+<text x="784" y="264" font-size="11.5" font-weight="400" fill="#6B6157" text-anchor="start">fresh per question</text>
+<rect x="924" y="198" width="136" height="80" rx="10" fill="#FFFDF9" stroke="#B9AE9F" stroke-width="1.2"/>
+<text x="938" y="224" font-size="13" font-weight="600" fill="#2A2520" text-anchor="start">Turn detector</text>
+<text x="938" y="245" font-size="11.5" font-weight="400" fill="#6B6157" text-anchor="start">semantic</text>
+<text x="938" y="264" font-size="11.5" font-weight="400" fill="#6B6157" text-anchor="start">end of turn</text>
+<rect x="1074" y="198" width="116" height="80" rx="10" fill="#FFFDF9" stroke="#B9AE9F" stroke-width="1.2"/>
+<text x="1088" y="224" font-size="13" font-weight="600" fill="#2A2520" text-anchor="start">Interviewer</text>
+<text x="1088" y="245" font-size="11.5" font-weight="400" fill="#6B6157" text-anchor="start">Agent hook,</text>
+<text x="1088" y="264" font-size="11.5" font-weight="400" fill="#6B6157" text-anchor="start">no auto reply</text>
+<rect x="770" y="290" width="290" height="62" rx="10" fill="#FFFDF9" stroke="#B9AE9F" stroke-width="1.2"/>
+<text x="784" y="316" font-size="13" font-weight="600" fill="#2A2520" text-anchor="start">Gnani TTS (timbre-v3.0)</text>
+<text x="784" y="337" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">session.say, cached acks, next-q prefetch</text>
+<rect x="632" y="400" width="270" height="112" rx="10" fill="#A8492A" stroke="#A8492A" stroke-width="1.2"/>
+<text x="646" y="426" font-size="15" font-weight="600" fill="#FFFFFF" text-anchor="start">Runner</text>
+<text x="646" y="447" font-size="12.5" font-weight="400" fill="#F3DED6" text-anchor="start">one asyncio loop, 1 s Tick</text>
+<text x="646" y="466" font-size="12.5" font-weight="400" fill="#F3DED6" text-anchor="start">runs actions in order</text>
+<text x="646" y="485" font-size="12.5" font-weight="400" fill="#F3DED6" text-anchor="start">checkpoint before next action</text>
+<rect x="930" y="400" width="270" height="112" rx="10" fill="#FFFDF9" stroke="#B9AE9F" stroke-width="1.2"/>
+<text x="944" y="426" font-size="15" font-weight="600" fill="#2A2520" text-anchor="start">engine.py (pure)</text>
+<text x="944" y="447" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">step(state, event, now_ms)</text>
+<text x="944" y="466" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">  → (state, actions)</text>
+<text x="944" y="485" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">phases, budgets, probes, strikes</text>
+<rect x="632" y="560" width="270" height="82" rx="10" fill="#FFFDF9" stroke="#B9AE9F" stroke-width="1.2"/>
+<text x="646" y="586" font-size="15" font-weight="600" fill="#2A2520" text-anchor="start">planner.py</text>
+<text x="646" y="607" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">decide(): mistral-small, JSON</text>
+<text x="646" y="626" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">probe / next / close, 2.5 s</text>
+<rect x="930" y="560" width="270" height="82" rx="10" fill="#FFFDF9" stroke="#B9AE9F" stroke-width="1.2"/>
+<text x="944" y="586" font-size="15" font-weight="600" fill="#2A2520" text-anchor="start">prompts.py</text>
+<text x="944" y="607" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">planner prompt, injection guard</text>
+<text x="944" y="626" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">fixed lines: greet, ack, goodbye</text>
+<rect x="632" y="664" width="176" height="82" rx="10" fill="#FFFDF9" stroke="#B9AE9F" stroke-width="1.2"/>
+<text x="646" y="690" font-size="14" font-weight="600" fill="#2A2520" text-anchor="start">strikes.py</text>
+<text x="646" y="711" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">incidents + track</text>
+<text x="646" y="730" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">checks → events</text>
+<rect x="828" y="664" width="176" height="82" rx="10" fill="#FFFDF9" stroke="#B9AE9F" stroke-width="1.2"/>
+<text x="842" y="690" font-size="14" font-weight="600" fill="#2A2520" text-anchor="start">state_pub.py</text>
+<text x="842" y="711" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">agent_state, q_index,</text>
+<text x="842" y="730" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">strike attributes</text>
+<rect x="1024" y="664" width="176" height="82" rx="10" fill="#FFFDF9" stroke="#B9AE9F" stroke-width="1.2"/>
+<text x="1038" y="690" font-size="14" font-weight="600" fill="#2A2520" text-anchor="start">metrics.py</text>
+<text x="1038" y="711" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">eou, stt, ttft, ttfb</text>
+<text x="1038" y="730" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">→ turn_metrics</text>
+<rect x="632" y="768" width="568" height="66" rx="10" fill="#FFFDF9" stroke="#B9AE9F" stroke-width="1.2"/>
+<text x="646" y="794" font-size="14" font-weight="600" fill="#2A2520" text-anchor="start">store.py</text>
+<text x="646" y="815" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">checkpoint interviews.state, turns, session_events, finish → eval_jobs</text>
+<text x="632" y="866" font-size="12" font-weight="400" fill="#6B6157" text-anchor="start">Worker killed or redeployed: LiveKit re-dispatches the room,</text>
+<text x="632" y="884" font-size="12" font-weight="400" fill="#6B6157" text-anchor="start">the new worker loads the checkpoint, says "Welcome back" and repeats the same question.</text>
+<rect x="1280" y="165" width="260" height="112" rx="10" fill="#FFFDF9" stroke="#B9AE9F" stroke-width="1.2"/>
+<text x="1294" y="191" font-size="15" font-weight="600" fill="#2A2520" text-anchor="start">Mistral API</text>
+<text x="1294" y="212" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">mistral-small: live decide()</text>
+<text x="1294" y="231" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">mistral-large: evaluation</text>
+<text x="1294" y="250" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">candidate text = data only</text>
+<rect x="1280" y="320" width="260" height="150" rx="10" fill="#FFFDF9" stroke="#B9AE9F" stroke-width="1.2"/>
+<text x="1294" y="346" font-size="15" font-weight="600" fill="#2A2520" text-anchor="start">Postgres 16 (ivpg :55432)</text>
+<text x="1294" y="367" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">interviews.state (checkpoint)</text>
+<text x="1294" y="386" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">turns, session_events</text>
+<text x="1294" y="405" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">turn_metrics, interview_metrics</text>
+<text x="1294" y="424" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">eval_jobs, evaluations</text>
+<text x="1294" y="443" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">no pgvector</text>
+<rect x="1280" y="520" width="260" height="132" rx="10" fill="#FFFDF9" stroke="#B9AE9F" stroke-width="1.2"/>
+<text x="1294" y="546" font-size="15" font-weight="600" fill="#2A2520" text-anchor="start">Eval worker (API, after call)</text>
+<text x="1294" y="567" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">2 runs at temp 0, 1 to 4 anchored</text>
+<text x="1294" y="586" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">verify_quotes, weighted score</text>
+<text x="1294" y="605" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">integrity flags kept separate</text>
+<rect x="1280" y="700" width="260" height="112" rx="10" fill="#FFFDF9" stroke="#B9AE9F" stroke-width="1.2"/>
+<text x="1294" y="726" font-size="15" font-weight="600" fill="#2A2520" text-anchor="start">Recruiter UI</text>
+<text x="1294" y="747" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">scorecard + evidence</text>
+<text x="1294" y="766" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">transcript, strike timeline</text>
+<text x="1294" y="785" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">ops: latency + conversation</text>
+<path d="M320,215 L380,215" fill="none" stroke="#2A2520" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="344" y="207" font-size="12" font-weight="500" fill="#A8492A" text-anchor="start">1</text>
+<path d="M570,215 L632,232" fill="none" stroke="#2A2520" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="592" y="212" font-size="12" font-weight="500" fill="#A8492A" text-anchor="start">2</text>
+<path d="M756,237 L770,237" fill="none" stroke="#2A2520" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M910,237 L924,237" fill="none" stroke="#2A2520" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M1060,237 L1074,237" fill="none" stroke="#2A2520" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M1132,278 L1132,382 L800,382 L800,400" fill="none" stroke="#2A2520" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="1010" y="376" font-size="12" font-weight="500" fill="#A8492A" text-anchor="start">3 answer</text>
+<path d="M902,440 L930,440" fill="none" stroke="#2A2520" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M930,478 L902,478" fill="none" stroke="#2A2520" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="906" y="430" font-size="12" font-weight="600" fill="#A8492A" text-anchor="start">4</text>
+<path d="M760,512 L760,560" fill="none" stroke="#2A2520" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="768" y="540" font-size="12" font-weight="500" fill="#A8492A" text-anchor="start">5 ack + decide</text>
+<path d="M890,560 L890,540 L1240,540 L1240,221 L1280,221" fill="none" stroke="#2A2520" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="1100" y="534" font-size="12" font-weight="500" fill="#A8492A" text-anchor="start">decide JSON</text>
+<path d="M700,400 L700,321 L770,321" fill="none" stroke="#2A2520" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="706" y="392" font-size="12" font-weight="500" fill="#A8492A" text-anchor="start">6 say</text>
+<path d="M770,340 L588,340 L588,575 L570,575" fill="none" stroke="#2A2520" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M320,335 L380,335" fill="none" stroke="#2A2520" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M320,455 L380,455" fill="none" stroke="#2A2520" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M570,450 L608,450 L608,705 L632,705" fill="none" stroke="#2A2520" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M380,575 L320,575" fill="none" stroke="#2A2520" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M380,695 L320,695" fill="none" stroke="#2A2520" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M1200,801 L1250,801 L1250,400 L1280,400" fill="none" stroke="#2A2520" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="1206" y="794" font-size="12" font-weight="500" fill="#A8492A" text-anchor="start">writes</text>
+<path d="M1410,470 L1410,520" fill="none" stroke="#2A2520" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="1418" y="500" font-size="12" font-weight="500" fill="#A8492A" text-anchor="start">eval_jobs</text>
+<path d="M1410,652 L1410,700" fill="none" stroke="#2A2520" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="40" y1="948" x2="1560" y2="948" stroke="#B9AE9F"/>
+<text x="40" y="975" font-size="13" font-weight="400" fill="#2A2520" text-anchor="start">Answer loop: 1 candidate speaks → 2 VAD + Gnani STT + turn detector → 3 merged answer to runner → 4 engine step → 5 cached ack plays while decide() runs → 6 probe or next question via Gnani TTS.</text>
+<text x="40" y="997" font-size="13" font-weight="400" fill="#6B6157" text-anchor="start">Target e2e (end of speech → first agent audio): p50 ≤ 1.2 s, p95 ≤ 2 s. Strikes pause the clock; a network drop is not a strike.</text>
+</svg>
