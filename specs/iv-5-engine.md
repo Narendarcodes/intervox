@@ -1,6 +1,6 @@
 # iv-5: Interview engine + metrics math (spec)
 
-Status: **draft for owner review. No code until approved.**
+Status: **draft for owner review. No code until approved.** §10 questions resolved in round 7.
 Sources: `docs/DECISIONS.md`, DESIGN Part III §32–§35, must-haves M2 and M3.
 
 ## 1. Goal
@@ -152,8 +152,9 @@ In iv-4 the same scenarios run end to end through `AgentSession` with fake STT (
 - The M2 time bound and the M3 resume (same `q_index`) are proven at engine level by tests 5 and 15. The live parts of M2/M3 (barge-in < 300 ms, killing a real worker) are proven in iv-4.
 - Note: `tasks.json` iv-5 `done_when` ("M2 and M3 checks pass") should be narrowed to the line above in the same PR.
 
-## 10. Questions for the owner
-1. Different-kind incident during a strike hold: counts as another strike (as written)?
-2. Turns over budget = e2e > 2000 ms (the p95 target)? The first draft used 1500 ms.
-3. Time used ÷ planned = active time only (pauses and holds excluded)?
-4. Candidate "End" early: status `completed` with reason `ended_by_candidate`, still evaluated?
+## 10. Owner decisions (round 7, 18 Dec 2026, all as proposed)
+1. Different-kind incident during a hold = another strike; same kind ignored.
+2. Turns over budget = e2e > 2000 ms.
+3. Time used ÷ planned = active time only.
+4. Candidate End = completed, reason ended_by_candidate, still evaluated.
+5. Partial answer before a strike or drop is kept with the repeated question's answer.
