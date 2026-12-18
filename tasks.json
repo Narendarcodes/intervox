@@ -1,5 +1,5 @@
 [
- {"id":"iv-1","task":"Repo skeleton: apps/web (Next.js 15 + Astryx pinned), services/api (FastAPI), services/agent (LiveKit Agents), Makefile, CI","done_when":"CI green; make dev runs","passes":false,"owner_dep":"create GitHub repo"},
+ {"id":"iv-1","task":"Repo skeleton: apps/web (Next.js 15 + Astryx pinned), services/api (FastAPI), services/agent (LiveKit Agents), Makefile, CI","done_when":"CI green; make dev runs","passes":true,"owner_dep":"create GitHub repo"},
  {"id":"iv-2","task":"Postgres schema + Alembic migration per DESIGN §8","done_when":"alembic upgrade head on Neon succeeds","passes":false,"owner_dep":"Neon DB URL"},
  {"id":"iv-3","task":"Deploy hello: Vercel web, Render API + agent","done_when":"Live URL /healthz returns 200","passes":false,"owner_dep":"Vercel + Render access"},
  {"id":"iv-4","task":"Agent voice loop with Gnani STT/TTS + LLM, metrics to turn_metrics","done_when":"2-min conversation; turn_metrics rows present","passes":false,"owner_dep":"Gnani + LiveKit + LLM keys"},
