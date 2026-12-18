@@ -17,4 +17,5 @@ Web: Vercel, root `apps/web`. API + agent: Render Blueprint `render.yaml` (Docke
 Recorded here as they are made (provider fallbacks, scope cuts, trade-offs).
 
 Status: spec v1, implementation starting (iv-1).
+- 2026-12-19: Visual design v3 locked (DESIGN Part IV): forest palette, Satoshi + Geist, Vox voice tile; no stock UI kit, no interviewer clips.
 - 2026-12-18: Astryx deferred. The npm package `astryx` is an empty 0.0.0 placeholder, so the web skeleton ships without it; UI kit to be decided before iv-6/iv-8.
