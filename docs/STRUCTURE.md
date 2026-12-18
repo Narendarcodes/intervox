@@ -10,8 +10,6 @@ intervox/
 ├── = README.md                      Setup, run, deploy, decisions log
 ├── = tasks.json                     Task list iv-1…iv-10 with done_when and passes
 ├── = Makefile                       make dev / test / lint / migrate across all services
-├── = docker-compose.yml             Local Postgres 16 for dev (no pgvector)
-├── = render.yaml                    Render blueprint: API + agent services (deploy decided later)
 ├── = .env.example                   Every env var, no secrets
 ├── = .github/workflows/ci.yml       Lint + tests for web, api, agent; migration test on PG16
 ├── = .claude/skills/karpathy-guidelines/SKILL.md   Coding-style skill for agents
@@ -71,7 +69,7 @@ intervox/
 │
 ├── services/
 │   ├── api/                         FastAPI backend
-│   │   ├── = pyproject.toml, uv.lock, Dockerfile, alembic.ini
+│   │   ├── = pyproject.toml, uv.lock, alembic.ini
 │   │   ├── alembic/
 │   │   │   ├── = env.py
 │   │   │   └── versions/
@@ -100,7 +98,7 @@ intervox/
 │   │       └── + test_consent_gate.py, test_verify_quotes.py, test_metrics.py, test_eval_injection.py
 │   │
 │   └── agent/                       LiveKit Agents worker (VPS)
-│       ├── = pyproject.toml, uv.lock, Dockerfile   (+ livekit-agents >= 1.9.1, livekit-plugins-gnani)
+│       ├── = pyproject.toml, uv.lock   (+ livekit-agents >= 1.9.1, livekit-plugins-gnani)
 │       ├── agent/
 │       │   ├── = main.py            Entrypoint: join room, AgentSession with Gnani STT/TTS + turn detector
 │       │   ├── + engine.py          Pure state machine: step(state, event, now_ms) → (state, actions)

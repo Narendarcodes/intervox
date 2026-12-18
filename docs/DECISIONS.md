@@ -32,7 +32,7 @@ These supersede DESIGN.md wherever they differ; later rounds supersede earlier l
 - Latency target end-to-end (end of candidate speech → first agent audio): p50 ≤ 1.2 s, p95 ≤ 2 s.
 
 ## Data and metrics
-- Postgres only (local PG16 container `ivpg`, port 55432, for now). **No pgvector** in MVP (transcript fits in context; similar-answer detection is a scale note).
+- Postgres only (native PostgreSQL 16 on the VPS, port 55432; no Docker, round 9). **No pgvector** in MVP (transcript fits in context; similar-answer detection is a scale note).
 - Per turn (`turn_metrics`): eou_ms, stt_ms, llm_ttft_ms, tts_ttfb_ms, e2e_ms = eou + llm_ttft + tts_ttfb, speech_ms, words, stt_confidence.
 - Per interview (`interview_metrics`, computed at completion): e2e p50/p95, turns over budget, talk ratio (candidate speech ÷ all speech), dead air (gaps > 3 s: count, ms), interruptions, reconnects, strikes, questions asked ÷ planned, criteria covered, probes per question, avg answer words, wpm, time used ÷ planned.
 - Evaluation: anchored 1–4 per criterion or "not assessed"; each score needs ≥ 1 verified exact quote with turn number; two runs at temperature 0, > 1 point apart → low confidence; weighted score = Σ(w·s) ÷ Σw over assessed criteria, shown as "k of n assessed"; no hire/no-hire verdict; integrity flags listed separately, never change scores.
@@ -53,6 +53,11 @@ These supersede DESIGN.md wherever they differ; later rounds supersede earlier l
 - Captions panel shows Vox's lines only, time-stamped; still no candidate transcript on the candidate view.
 - Recruiter UI reference: Dribbble 11398840 (Josh Nelson); built with the same tokens, no stock UI kit.
 - Approved prototype: `design/v3/live.html`.
+
+## Round 9 (19 Dec 2026, infrastructure)
+- **No Docker** for intervox: no compose file, no app Dockerfiles, no render.yaml. PostgreSQL 16 and LiveKit server run natively on the VPS; CI keeps GitHub's postgres service.
+- The Render $50 credit is not available. Hosting is decided at submission: Azure for Students (VM + Flexible PostgreSQL) or Render/Railway, with its config written then.
+- Every tool in the stack must state its purpose (DESIGN §5); no speculative infrastructure.
 
 ## Way of working
 - Everything runs on the VPS for now; deployment (Vercel/Render/Neon/LiveKit Cloud) decided later.
