@@ -8,7 +8,7 @@ AI voice interviewer: recruiters define a role and criteria, share a link, and r
 Stack: Next.js 15 · FastAPI · PostgreSQL · LiveKit Agents · Gnani STT/TTS · LLM
 
 ## Run locally
-`make install`, then `make dev` (web :3000, API :8000) and `make check` (ruff, pytest, tsc, eslint). Copy `.env.example` to `.env`.
+`make install`, then `make dev` (web :3000, API :8000) and `make check` (ruff, pytest, tsc, eslint). Copy `.env.example` to `.env`. Migrations: `cd services/api && uv run alembic upgrade head` (needs DATABASE_URL; `docker compose up db` for local).
 
 ## Decisions
 Recorded here as they are made (provider fallbacks, scope cuts, trade-offs).

@@ -30,6 +30,18 @@ jobs:
     strategy:
       matrix:
         service: [api, agent]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: intervox
+          POSTGRES_PASSWORD: intervox
+          POSTGRES_DB: intervox
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://intervox:intervox@localhost:5432/intervox
     defaults:
       run:
         working-directory: services/${{ matrix.service }}

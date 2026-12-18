@@ -114,7 +114,7 @@ roles(id uuid pk, title text, jd text, criteria jsonb, -- [{key,name,weight,desc
       questions jsonb, duration_s int, passcode_hash text, created_at timestamptz)
 interviews(id uuid pk, role_id fk, candidate_name text, candidate_email text,
            invite_token text unique, resume_text text, consent_at timestamptz,
-           status text check (status in ('invited','consented','live','paused','completed','evaluated','failed')),
+           status text check (status in ('invited','consented','live','paused','completed','evaluated','failed','abandoned')),
            state jsonb, started_at timestamptz, ended_at timestamptz)
 turns(id bigserial pk, interview_id fk, seq int, speaker text, -- agent|candidate
       text text, started_at timestamptz, ended_at timestamptz,
