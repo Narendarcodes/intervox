@@ -37,14 +37,6 @@ These supersede DESIGN.md wherever they differ (including PR #4 "Part III", whic
 - Per interview (`interview_metrics`, computed at completion): e2e p50/p95, turns over budget, talk ratio (candidate speech ÷ all speech), dead air (gaps > 3 s: count, ms), interruptions, reconnects, strikes, questions asked ÷ planned, criteria covered, probes per question, avg answer words, wpm, time used ÷ planned.
 - Evaluation: anchored 1–4 per criterion or "not assessed"; each score needs ≥ 1 verified exact quote with turn number; two runs at temperature 0, > 1 point apart → low confidence; weighted score = Σ(w·s) ÷ Σw over assessed criteria, shown as "k of n assessed"; no hire/no-hire verdict; integrity flags listed separately, never change scores.
 
-## Round 7 (18 Dec 2026, engine spec)
-- A different incident during the 10 s hold costs another chance; the same kind repeating counts once.
-- Turns over budget = e2e_ms > 2000 (the p95 target).
-- Time used ÷ planned = active time only (network pauses and strike holds excluded).
-- Candidate presses End: status completed, reason ended_by_candidate, still evaluated; recruiter sees "Ended early".
-- After a strike or drop mid-answer, the question repeats and the earlier partial answer is kept (decide and eval see both parts as one answer).
-- AGENTS.md: no SpeechProvider; Gnani only via livekit-plugins-gnani.
-
 ## Way of working
 - Everything runs on the VPS for now; deployment (Vercel/Render/Neon/LiveKit Cloud) decided later.
 - Dev access: SSH tunnel to the VPS (localhost = secure context for camera/mic).

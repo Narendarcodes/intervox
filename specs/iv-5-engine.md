@@ -1,6 +1,6 @@
 # iv-5: Interview engine + metrics math (spec)
 
-Status: **draft for owner review. No code until approved.** §10 questions resolved in round 7.
+Status: **draft for owner review. No code until approved.** §10 questions resolved in round 7 (recorded in docs/DECISIONS.md via PR #4).
 Sources: `docs/DECISIONS.md`, DESIGN Part III §32–§35, must-haves M2 and M3.
 
 ## 1. Goal
@@ -64,7 +64,7 @@ def question_budget_s(plan: Plan, i: int) -> float   # duration_s * w_i / sum(w)
 
 ### 3.3 Actions (output, executed by the agent in order)
 `Say(kind, text, q_index)` with kind `greeting|question|probe|ack|repeat|welcome_back|goodbye`;
-`StopSpeech()`; `SetAgentState(clip)` with clip `idle|greeting|speaking|listening|thinking|interrupted|paused|goodbye`;
+`StopSpeech()`; `SetAgentState(state)` with state `idle|greeting|speaking|listening|thinking|interrupted|paused|goodbye`;
 `CallDecide(q_index, answer_turn_seqs, probes_left, over_budget)`;
 `MarkInterrupted()`; `ShowStrike(kind, chance, of, seconds_left)`; `HideOverlay()`;
 `LogEvent(kind, detail)`; `Checkpoint(dict)`; `Finish(reason completed|ended_by_candidate|ended_integrity|abandoned)`.
