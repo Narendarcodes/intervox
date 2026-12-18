@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1440"><title>Intervox · Live · speaking</title><link rel="stylesheet" href="styles.css"></head><body><div class="frame"><div class="topbar" style="border:none">
+ <div class="row gap16"><div class="logo"><i></i>Intervox</div><span class="faint">·</span><span class="muted">Backend Engineer · Acme</span></div>
+ <div class="row gap12"><span class="chip bad"><span class="dot"></span>Live</span><span class="chip">CC Captions on</span></div></div>
+<div style="display:grid;grid-template-columns:1fr 380px;height:832px">
+ <div class="col" style="align-items:center;padding-top:24px;position:relative">
+  <div style="width:640px"><div class="row between small"><b>Question 3 of 5 · System design</b><span class="muted"><b style="color:var(--ink)">08:42</b> / 15:00</span></div>
+   <div class="row gap4" style="margin-top:8px"><div class="bar" style="flex:1"><i style="width:100%"></i></div><div class="bar" style="flex:1"><i style="width:100%"></i></div><div class="bar" style="flex:1"><i style="width:45%"></i></div><div class="bar" style="flex:1"><i style="width:0"></i></div><div class="bar" style="flex:1"><i style="width:0"></i></div></div></div>
+  <div style="position:relative;width:380px;height:380px;display:grid;place-items:center;margin-top:28px"><div class="halo" style="inset:0"></div><div class="halo" style="inset:30px;border-color:rgba(75,59,255,.28)"></div><div class="halo" style="inset:60px;border-color:rgba(75,59,255,.4)"></div><div class="orb" style="width:220px;height:220px"></div></div>
+  <span class="chip acc" style="height:32px;font-size:13px;padding:0 14px">◉ Interviewer is speaking · just talk to interrupt</span>
+  <div style="width:720px;text-align:center;margin-top:22px"><div class="serif" style="font-size:34px;line-height:1.2">"How would you keep the interview state safe if the worker restarts <span style="color:var(--ink-3)">in the middle of an answer?"</span></div></div>
+  <div class="row gap12" style="position:absolute;bottom:32px;padding:10px;border-radius:999px;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow)">
+   <a class="btn btn-ghost" style="border:none;background:var(--line-2)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg> Mute <span class="kbd">M</span></a>
+   <a class="btn btn-ghost" style="border:none;background:var(--line-2)">↻ Repeat question</a>
+   <a class="btn btn-danger">End interview</a>
+  </div>
+ </div>
+ <aside style="border-left:1px solid var(--line);background:#FBFAF7;padding:24px;display:flex;flex-direction:column;gap:14px">
+  <div class="row between"><h3>Transcript</h3><span class="faint small">Saved after every turn</span></div>
+  <div class="col gap4"><span class="faint small">Interviewer · Q2</span><div class="small muted">Walk me through how you'd design rate limiting for a public API.</div></div>
+<div class="col gap4"><span class="faint small">You</span><div class="small muted">I'd start with a token bucket per API key, stored in Redis so every instance shares it…</div></div>
+<div class="col gap4"><span class="faint small">Interviewer · follow-up</span><div class="small muted">What happens if Redis goes down?</div></div>
+<div class="col gap4"><span class="faint small">You</span><div class="small muted">Fail open for a short window with a local in-memory limit, and alert…</div></div><div class="col gap4" style="padding:12px;border-radius:12px;background:#fff;border:1px solid var(--line)"><span class="small" style="color:var(--accent-ink);font-weight:600">Interviewer · Q3 · now</span><div class="small">How would you keep the interview state safe if the worker restarts in the middle of an answer?</div></div>
+ </aside></div></div></body></html>
