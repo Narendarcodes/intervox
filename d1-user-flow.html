@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Intervox · User flow</title><link rel="stylesheet" href="styles.css">
+<style>body{overflow:hidden} .mermaid svg{width:100% !important;max-width:100% !important;height:auto;max-height:740px}</style></head><body class="app"><div class="frame" style="width:1440px;height:900px;padding:32px 40px">
+<div class="row between"><div class="col g4"><h1 class="h-page">User flow</h1><span class="s13 t2">Recruiter sets up, candidate interviews, recruiter decides</span></div><div class="wm"><b></b>Intervox</div></div>
+<div class="mermaid" style="margin-top:24px;display:flex;justify-content:center">flowchart TB
+  subgraph R1[Recruiter, setup]
+    direction LR
+    A[Interviews list] --> B[New interview: role and JD]
+    B --> C[Criteria and weights]
+    C --> D[Questions and length]
+    D --> E[Copy invite link]
+  end
+  subgraph C1[Candidate]
+    direction LR
+    E -.->|email or ATS| F[Invite page]
+    F -->|no consent| F0[Cannot join]
+    F -->|consent, optional resume| G[Mic check]
+    G -->|not heard| G
+    G -->|heard| H[Live interview]
+    H -->|connection drops| I[Reconnecting]
+    I -->|rejoin within 10 min| H
+    I -->|no rejoin| X[Abandoned]
+    H -->|end early| K[Complete]
+    H -->|last question or time up| K
+  end
+  subgraph R2[Recruiter, review]
+    direction LR
+    K -.->|eval job| L[Scorecard]
+    L --> M{Decision}
+    M --> M1[Advance]
+    M --> M2[Hold]
+    M --> M3[Reject]
+    L --> N[Ops: latency and events]
+  end
+  classDef acc fill:#F3E3DA,stroke:#A8492A,color:#171717
+  class H acc</div></div>
+<script type="module">import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+mermaid.initialize({startOnLoad:true,theme:'base',fontFamily:'IBM Plex Sans',themeVariables:{fontFamily:'IBM Plex Sans',fontSize:'16px',primaryColor:'#FFFFFF',primaryBorderColor:'#D4D4D8',primaryTextColor:'#171717',lineColor:'#737373',secondaryColor:'#F4F4F5',tertiaryColor:'#FAFAFA',clusterBkg:'#F4F4F5',clusterBorder:'#E4E4E7',edgeLabelBackground:'#FAFAFA',noteBkgColor:'#F3E3DA',noteBorderColor:'#A8492A'},flowchart:{curve:'basis',padding:12,nodeSpacing:28,rankSpacing:40},state:{}});
+window.mermaidDone=true;</script></body></html>

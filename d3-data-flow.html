@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Intervox · Data flow</title><link rel="stylesheet" href="styles.css">
+<style>body{overflow:hidden} .mermaid svg{width:100% !important;max-width:100% !important;height:auto;max-height:740px}</style></head><body class="app"><div class="frame" style="width:1440px;height:900px;padding:32px 40px">
+<div class="row between"><div class="col g4"><h1 class="h-page">Data flow</h1><span class="s13 t2">One interview, from the browser to the scorecard</span></div><div class="wm"><b></b>Intervox</div></div>
+<div class="mermaid" style="margin-top:24px;display:flex;justify-content:center">flowchart TB
+  subgraph B[Candidate browser, Next.js]
+    UI[Live page] 
+  end
+  subgraph LK[LiveKit Cloud]
+    SFU[Room, WebRTC audio]
+  end
+  subgraph AG[Agent worker, VPS]
+    direction LR
+    VAD[VAD and turn detection] --> STT[Gnani STT]
+    STT --> ENG[Interview engine, pure state machine]
+    ENG -->|probe, next or close| LLM[Mistral, fast model]
+    LLM --> TTS[Gnani TTS]
+    ENG --> STORE[InterviewStore]
+  end
+  subgraph API[FastAPI, VPS]
+    direction LR
+    INV[Invite, consent, token] 
+    W[Eval worker] --> EV[Mistral, eval model, JSON]
+    EV --> VQ[verify quotes against turns]
+  end
+  DB[(Postgres: interviews, turns, turn_metrics, session_events, eval_jobs, evaluations)]
+  RUI[Recruiter UI]
+  UI -->|consent, join| INV
+  INV -->|room token| UI
+  INV --> DB
+  UI <-->|mic and speech audio| SFU
+  SFU <--> VAD
+  TTS --> SFU
+  ENG -.->|agent_state, q_index attributes| SFU
+  SFU -.-> UI
+  STORE -->|checkpoint every turn, turns, metrics| DB
+  STORE -->|on complete: enqueue| DB
+  DB -->|poll eval_jobs| W
+  VQ --> DB
+  DB --> RUI
+  classDef acc fill:#F3E3DA,stroke:#A8492A,color:#171717
+  class ENG acc</div></div>
+<script type="module">import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+mermaid.initialize({startOnLoad:true,theme:'base',fontFamily:'IBM Plex Sans',themeVariables:{fontFamily:'IBM Plex Sans',fontSize:'16px',primaryColor:'#FFFFFF',primaryBorderColor:'#D4D4D8',primaryTextColor:'#171717',lineColor:'#737373',secondaryColor:'#F4F4F5',tertiaryColor:'#FAFAFA',clusterBkg:'#F4F4F5',clusterBorder:'#E4E4E7',edgeLabelBackground:'#FAFAFA',noteBkgColor:'#F3E3DA',noteBorderColor:'#A8492A'},flowchart:{curve:'basis',padding:12,nodeSpacing:28,rankSpacing:40},state:{}});
+window.mermaidDone=true;</script></body></html>
