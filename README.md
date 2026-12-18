@@ -10,6 +10,9 @@ Stack: Next.js 15 · FastAPI · PostgreSQL · LiveKit Agents · Gnani STT/TTS ·
 ## Run locally
 `make install`, then `make dev` (web :3000, API :8000) and `make check` (ruff, pytest, tsc, eslint). Copy `.env.example` to `.env`. Migrations: `cd services/api && uv run alembic upgrade head` (needs DATABASE_URL; `docker compose up db` for local).
 
+## Deploy
+Web: Vercel, root `apps/web`. API + agent: Render Blueprint `render.yaml` (Docker; API runs `alembic upgrade head` before deploy). Secrets are set in each dashboard, never committed.
+
 ## Decisions
 Recorded here as they are made (provider fallbacks, scope cuts, trade-offs).
 
