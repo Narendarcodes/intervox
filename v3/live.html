@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intervox · Live interview (design v3)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Fragment+Mono&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1C1A18; --ink-2:#5E5750; --ink-3:#958C82;
+  --canvas:#F7F3EE; --sand:#EFE6DB; --line:rgba(28,26,24,.08);
+  --clay:#A8492A; --clay-2:#C8683F; --amber:#E9A66B;
+  --ok:#2F9E6E; --warn:#C8452B;
+  --glass:rgba(255,255,255,.62); --glass-line:rgba(255,255,255,.7);
+  --r-lg:28px; --r-md:18px; --r-sm:12px;
+  --shadow:0 1px 2px rgba(28,26,24,.04),0 12px 40px rgba(28,26,24,.08);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:Outfit,-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:var(--ink);
+  background:radial-gradient(1200px 720px at 42% 46%, #FBE9DA 0%, #F6EDE4 38%, var(--canvas) 70%);
+  -webkit-font-smoothing:antialiased;overflow:hidden}
+.mono{font-family:"Fragment Mono",ui-monospace,"SF Mono",monospace}
+.app{position:relative;height:100vh;min-height:760px;display:grid;grid-template-rows:72px 1fr 104px}
+
+/* top bar */
+.top{display:flex;align-items:center;justify-content:space-between;padding:0 32px}
+.brand{font-size:22px;font-weight:600;letter-spacing:-.02em}
+.brand i{color:var(--clay);font-style:normal}
+.meta{display:flex;align-items:center;gap:14px;font-size:14px;color:var(--ink-2)}
+.dots{display:flex;gap:6px}
+.dots b{width:22px;height:4px;border-radius:4px;background:rgba(28,26,24,.12)}
+.dots b.done{background:var(--ink)} .dots b.now{background:var(--clay)}
+.pill{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:999px;
+  background:var(--glass);border:1px solid var(--glass-line);backdrop-filter:blur(20px) saturate(1.4);
+  -webkit-backdrop-filter:blur(20px) saturate(1.4);box-shadow:var(--shadow);font-size:14px}
+.timer{font-size:15px}
+.timer svg{opacity:.6}
+
+/* stage */
+.stage{display:grid;grid-template-columns:1.15fr 1fr;align-items:center;padding:0 72px 0 56px;gap:40px}
+.vox{display:flex;flex-direction:column;align-items:center;gap:28px}
+.orb{position:relative;width:340px;height:340px}
+.orb .halo{position:absolute;inset:-60px;border-radius:50%;
+  background:radial-gradient(circle, rgba(233,166,107,.35) 0%, rgba(233,166,107,0) 62%);filter:blur(6px);
+  animation:breathe 4s ease-in-out infinite}
+.orb .core{position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle at 34% 30%, #FFE3C7 0%, #F1A36C 28%, #C8683F 58%, #8E3A21 100%);
+  box-shadow:inset -20px -30px 60px rgba(90,30,10,.35), inset 18px 22px 50px rgba(255,240,225,.55), 0 30px 80px rgba(168,73,42,.28);
+  animation:breathe 4s ease-in-out infinite}
+.orb .sheen{position:absolute;inset:14%;border-radius:50%;
+  background:conic-gradient(from 0deg, rgba(255,255,255,0) 0deg, rgba(255,255,255,.28) 70deg, rgba(255,255,255,0) 140deg, rgba(255,214,180,.25) 230deg, rgba(255,255,255,0) 300deg);
+  filter:blur(14px);mix-blend-mode:soft-light;animation:spin 9s linear infinite}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.speaking .orb .core,.speaking .orb .halo{animation:talk .42s ease-in-out infinite alternate}
+@keyframes talk{from{transform:scale(1)}to{transform:scale(1.045)}}
+.thinking .orb .sheen{animation-duration:2.2s}
+.thinking .orb .core{filter:saturate(.75) brightness(1.03)}
+.listening .orb .core{filter:saturate(.9)}
+.whoami{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink-2)}
+.whoami strong{color:var(--ink);font-weight:600}
+.state{display:inline-flex;align-items:center;gap:6px;color:var(--clay);font-weight:500}
+.state .dot{width:7px;height:7px;border-radius:50%;background:var(--clay);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+.caption{max-width:560px;min-height:52px;text-align:center;font-size:19px;line-height:1.4;color:var(--ink);
+  padding:12px 20px;border-radius:var(--r-md);background:rgba(255,255,255,.45);border:1px solid var(--glass-line);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.off{visibility:hidden}
+
+/* question panel */
+.panel{max-width:520px}
+.qlabel{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin-bottom:14px}
+.qtext{font-size:34px;line-height:1.18;font-weight:500;letter-spacing:-.02em}
+.qtext em{font-style:normal;color:var(--clay)}
+.probe{margin-top:22px;padding:16px 18px;border-radius:var(--r-md);background:var(--glass);border:1px solid var(--glass-line);
+  box-shadow:var(--shadow);font-size:16px;line-height:1.45;color:var(--ink-2);display:none}
+.probe b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);font-weight:500;margin-bottom:4px}
+.listen{margin-top:28px;display:flex;align-items:center;gap:14px;height:56px;padding:0 20px;border-radius:999px;
+  background:var(--glass);border:1px solid var(--glass-line);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:var(--shadow);width:max-content}
+.bars{display:flex;align-items:center;gap:3px;height:22px}
+.bars i{width:3px;border-radius:3px;background:var(--ink);animation:bar 1s ease-in-out infinite}
+.bars i:nth-child(1){height:30%;animation-delay:-.2s}.bars i:nth-child(2){height:70%;animation-delay:-.5s}
+.bars i:nth-child(3){height:100%;animation-delay:-.1s}.bars i:nth-child(4){height:55%;animation-delay:-.7s}
+.bars i:nth-child(5){height:80%;animation-delay:-.3s}.bars i:nth-child(6){height:40%;animation-delay:-.6s}
+@keyframes bar{50%{transform:scaleY(.35)}}
+.listen span{font-size:15px;color:var(--ink-2)}
+.budget{margin-top:18px;font-size:13px;color:var(--ink-3)}
+.budget .track{margin-top:8px;width:320px;height:4px;border-radius:4px;background:rgba(28,26,24,.08);overflow:hidden}
+.budget .fill{height:100%;width:46%;background:var(--ink);border-radius:4px}
+
+/* self view */
+.self{position:absolute;left:32px;bottom:128px;width:264px;height:176px;border-radius:22px;overflow:hidden;
+  box-shadow:0 20px 50px rgba(28,26,24,.18);border:1px solid rgba(255,255,255,.8);
+  background:linear-gradient(160deg,#4A4641 0%,#2C2A27 100%)}
+.self .silh{position:absolute;left:50%;bottom:-18px;transform:translateX(-50%);width:150px;height:150px}
+.self .you{position:absolute;left:10px;bottom:10px;display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;
+  background:rgba(0,0,0,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font-size:13px}
+.self .live{width:6px;height:6px;border-radius:50%;background:#3DDC97}
+
+/* control bar */
+.controls{display:flex;justify-content:center;align-items:center}
+.bar{display:flex;align-items:center;gap:10px;padding:8px;border-radius:999px;background:var(--glass);border:1px solid var(--glass-line);
+  backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);box-shadow:var(--shadow)}
+.btn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:999px;border:0;font:inherit;font-size:15px;
+  color:var(--ink);background:rgba(255,255,255,.7);cursor:pointer;transition:transform .15s ease, background .15s}
+.btn:hover{background:#fff}.btn:active{transform:scale(.97)}
+.btn.status{cursor:default;background:transparent;color:var(--ink-2)}
+.btn.status i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.btn.end{background:var(--ink);color:#fff}.btn.end:hover{background:#000}
+.sep{width:1px;height:24px;background:var(--line)}
+
+/* overlays */
+.overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+  background:rgba(247,243,238,.55);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);z-index:10}
+.sheet{width:440px;padding:32px;border-radius:var(--r-lg);background:rgba(255,255,255,.85);border:1px solid #fff;box-shadow:0 30px 80px rgba(28,26,24,.18);text-align:center}
+.ring{position:relative;width:96px;height:96px;margin:0 auto 20px}
+.ring svg{transform:rotate(-90deg)}
+.ring .n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:32px}
+.sheet h2{font-size:22px;font-weight:600;letter-spacing:-.01em;margin-bottom:8px}
+.sheet p{font-size:15px;line-height:1.5;color:var(--ink-2)}
+.chances{display:flex;justify-content:center;gap:8px;margin:20px 0 4px}
+.chances b{width:28px;height:6px;border-radius:6px;background:rgba(28,26,24,.12)}
+.chances b.used{background:var(--warn)}
+.small{font-size:13px;color:var(--ink-3)}
+
+/* reviewer state switcher (design only) */
+.switch{position:fixed;left:50%;transform:translateX(-50%);top:78px;display:flex;gap:6px;padding:6px;border-radius:14px;background:rgba(28,26,24,.85);z-index:20}
+.switch button{font:inherit;font-size:12px;color:#fff;background:transparent;border:0;padding:6px 10px;border-radius:9px;cursor:pointer}
+.switch button.on{background:rgba(255,255,255,.18)}
+</style>
+</head>
+<body>
+<div class="app listening" id="app">
+  <header class="top">
+    <div class="brand">intervox<i>.</i></div>
+    <div class="meta">
+      <span>Backend Engineer</span>
+      <span class="dots"><b class="done"></b><b class="now"></b><b></b><b></b><b></b></span>
+      <span>Question 2 of 5</span>
+    </div>
+    <div class="pill timer mono"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>11:42</div>
+  </header>
+
+  <main class="stage">
+    <section class="vox">
+      <div class="orb" aria-hidden="true"><div class="halo"></div><div class="core"></div><div class="sheen"></div></div>
+      <div class="whoami"><strong>Vox</strong><span>·</span><span class="state"><span class="dot"></span><span id="stateText">Listening</span></span></div>
+    </section>
+
+    <section class="panel">
+      <div class="qlabel">Question 2 · System design</div>
+      <h1 class="qtext">How would you design a <em>rate limiter</em> for an API that serves 50,000 requests a second?</h1>
+      <div class="probe" id="probe"><b>Follow-up</b>You mentioned a token bucket. Where would that state live when you run ten API servers?</div>
+      <div class="listen" id="listen"><div class="bars"><i></i><i></i><i></i><i></i><i></i><i></i></div><span id="listenText">Listening… take your time</span></div>
+      <div class="budget">About 2 minutes left for this question<div class="track"><div class="fill"></div></div></div>
+    </section>
+  </main>
+
+  <div class="self">
+    <svg class="silh" viewBox="0 0 100 100"><circle cx="50" cy="36" r="18" fill="#6E6862"/><path d="M14 100c2-22 18-34 36-34s34 12 36 34z" fill="#6E6862"/></svg>
+    <div class="you"><span class="live"></span>You</div>
+  </div>
+
+  <footer class="controls">
+    <div class="bar">
+      <span class="btn status"><i></i>Camera on</span>
+      <span class="btn status"><i></i>Mic on</span>
+      <span class="sep"></span>
+      <button class="btn" id="cc">Captions on</button>
+      <button class="btn">Repeat question</button>
+      <button class="btn end">End interview</button>
+    </div>
+  </footer>
+
+  <div class="overlay" id="strike">
+    <div class="sheet">
+      <div class="ring"><svg width="96" height="96"><circle cx="48" cy="48" r="42" stroke="rgba(28,26,24,.1)" stroke-width="6" fill="none"/><circle cx="48" cy="48" r="42" stroke="#C8452B" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="105"/></svg><div class="n mono">6</div></div>
+      <h2>Come back to the interview tab</h2>
+      <p>The interview is paused and your clock is stopped. Return within 10 seconds and Vox will repeat the question.</p>
+      <div class="chances"><b class="used"></b><b></b><b></b></div>
+      <div class="small">Chance 1 of 3</div>
+    </div>
+  </div>
+
+  <div class="overlay" id="reconnect">
+    <div class="sheet">
+      <div class="ring"><svg width="96" height="96"><circle cx="48" cy="48" r="42" stroke="rgba(28,26,24,.1)" stroke-width="6" fill="none"/><circle cx="48" cy="48" r="42" stroke="#1C1A18" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="60 204"><animateTransform attributeName="transform" type="rotate" from="0 48 48" to="360 48 48" dur="1.2s" repeatCount="indefinite"/></circle></svg></div>
+      <h2>Reconnecting…</h2>
+      <p>Your connection dropped. This isn't a strike. Your answers are saved and you have 10 minutes to rejoin.</p>
+    </div>
+  </div>
+</div>
+
+<div class="switch" id="switch">
+  <button data-s="speaking">Speaking</button><button data-s="listening" class="on">Listening</button><button data-s="thinking">Thinking</button><button data-s="probe">Follow-up</button><button data-s="strike">Strike</button><button data-s="reconnect">Reconnect</button>
+</div>
+
+<script>
+const app=document.getElementById('app'),st=document.getElementById('stateText'),lt=document.getElementById('listenText'),
+cap=document.querySelector('.qtext'),probe=document.getElementById('probe'),strike=document.getElementById('strike'),rec=document.getElementById('reconnect');
+const Q='How would you design a rate limiter for an API that serves 50,000 requests a second?';
+const P='You mentioned a token bucket. Where would that state live when you run ten API servers?';
+function set(s){
+  document.querySelectorAll('#switch button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
+  strike.style.display=s==='strike'?'flex':'none'; rec.style.display=s==='reconnect'?'flex':'none';
+  probe.style.display=s==='probe'?'block':'none';
+  app.className='app '+({probe:'speaking'}[s]||(['strike','reconnect'].includes(s)?'listening':s));
+  const m={speaking:['Speaking','Vox is asking…',Q],listening:['Listening','Listening… take your time',Q],
+    thinking:['Thinking','Got it. One moment…','Got it.'],probe:['Speaking','Vox is asking a follow-up…',P],
+    strike:['Paused','Paused',Q],reconnect:['Paused','Paused',Q]}[s];
+  st.textContent=m[0]; lt.textContent=m[1];
+}
+document.getElementById('switch').onclick=e=>{if(e.target.dataset.s)set(e.target.dataset.s)};
+set(new URLSearchParams(location.search).get('s')||'listening');
+document.getElementById('cc').onclick=e=>{[cap,probe].forEach(x=>x.classList.toggle('off'));e.target.textContent=cap.classList.contains('off')?'Captions off':'Captions on'};
+</script>
+</body>
+</html>
