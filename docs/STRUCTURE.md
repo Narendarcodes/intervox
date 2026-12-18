@@ -27,13 +27,14 @@ intervox/
 │   ├── = wireframes-candidate.svg
 │   ├── = wireframes-recruiter.svg
 │   └── + STRUCTURE.md               This file
-├── = design/                        Hi-fi HTML screens + diagrams (gh-pages); vox.jpg = interviewer reference
+├── = design/                        v3 = current screens (live.html approved), v2 = archived; published on gh-pages
 │
 ├── apps/
 │   └── web/                         Next.js 15 frontend
 │       ├── = package.json, next.config.ts, tsconfig.json, eslint.config.mjs
 │       ├── app/
-│       │   ├── = layout.tsx         Root layout, fonts (IBM Plex Sans/Mono), tokens
+│       │   ├── = layout.tsx         Root layout, fonts (Satoshi, Geist Sans/Mono)
+│       │   ├── + tokens.css         Design tokens (DESIGN Part IV §39); only place for colours
 │       │   ├── = page.tsx           Landing → recruiter list
 │       │   ├── + (recruiter)/
 │       │   │   ├── + interviews/page.tsx          Interview list with status + filters
@@ -48,9 +49,10 @@ intervox/
 │       │   └── + architecture/page.tsx            Diagrams + 10k-scale design
 │       ├── components/
 │       │   ├── + live/
-│       │   │   ├── + VideoStage.tsx               Interviewer tile; plays state clip from agent_state
+│       │   │   ├── + VoiceTile.tsx                Vox monogram + live waveform + state chip from agent_state
 │       │   │   ├── + SelfView.tsx                 Candidate camera, mirrored, corner tile
-│       │   │   ├── + Captions.tsx                 One caption line, interviewer words only, toggleable
+│       │   │   ├── + QuestionCard.tsx             Question n of N, text, per-question time track
+│       │   │   ├── + CaptionsPanel.tsx            Vox-only time-stamped captions, toggleable
 │       │   │   ├── + ControlBar.tsx               Camera status, repeat question, end (no Mute)
 │       │   │   ├── + InterviewTimer.tsx           Question x of n + elapsed / budget
 │       │   │   ├── + StrikeOverlay.tsx            10 s countdown, reason, "Chance n of 3"
@@ -66,7 +68,6 @@ intervox/
 │       │   ├── + api.ts                           Typed client generated from FastAPI OpenAPI
 │       │   ├── + livekit.ts                       Room connect, publish mic + camera, read attributes
 │       │   └── + strikes.ts                       visibilitychange + track ended/muted watchers → incident events
-│       └── public/clips/ +                        8 interviewer state clips (mp4/webm) + poster frames
 │
 ├── services/
 │   ├── api/                         FastAPI backend

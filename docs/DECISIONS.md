@@ -1,6 +1,6 @@
 # Intervox decisions (locked 18 Dec 2026, owner grilling, 6 rounds)
 
-These supersede DESIGN.md wherever they differ (including PR #4 "Part III", which is a proposal only). DESIGN v3 must be rewritten from this file.
+These supersede DESIGN.md wherever they differ; later rounds supersede earlier lines (including PR #4 "Part III", which is a proposal only). DESIGN v3 must be rewritten from this file.
 
 ## Product
 - Priority: natural voice conversation first (latency, barge-in, follow-ups); evaluation quality second.
@@ -36,6 +36,23 @@ These supersede DESIGN.md wherever they differ (including PR #4 "Part III", whic
 - Per turn (`turn_metrics`): eou_ms, stt_ms, llm_ttft_ms, tts_ttfb_ms, e2e_ms = eou + llm_ttft + tts_ttfb, speech_ms, words, stt_confidence.
 - Per interview (`interview_metrics`, computed at completion): e2e p50/p95, turns over budget, talk ratio (candidate speech ÷ all speech), dead air (gaps > 3 s: count, ms), interruptions, reconnects, strikes, questions asked ÷ planned, criteria covered, probes per question, avg answer words, wpm, time used ÷ planned.
 - Evaluation: anchored 1–4 per criterion or "not assessed"; each score needs ≥ 1 verified exact quote with turn number; two runs at temperature 0, > 1 point apart → low confidence; weighted score = Σ(w·s) ÷ Σw over assessed criteria, shown as "k of n assessed"; no hire/no-hire verdict; integrity flags listed separately, never change scores.
+
+## Round 7 (18 Dec 2026, engine spec)
+- A different incident during the 10 s hold costs another chance; the same kind repeating counts once.
+- Turns over budget = e2e_ms > 2000 (the p95 target).
+- Time used ÷ planned = active time only (network pauses and strike holds excluded).
+- Candidate presses End: status completed, reason ended_by_candidate, still evaluated; recruiter sees "Ended early".
+- After a strike or drop mid-answer, the question repeats and the earlier partial answer is kept (decide and eval see both parts as one answer).
+- AGENTS.md: no SpeechProvider; Gnani only via livekit-plugins-gnani.
+
+## Round 8 (19 Dec 2026, visual design; supersedes the felt-puppet clips above)
+- **No pre-rendered or still interviewer clips and no felt character.** Vox is a voice tile: monogram + live waveform driven by agent audio, state chip from `agent_state`.
+- Layout follows micro1's Zara interview, in Intervox's own brand; Apple-like restraint (DESIGN Part IV).
+- Palette: forest green `#123D33` on neutral `#F3F4F1`, mint tints for "current", alert red only for problems. No orange, no orbs or gradient blobs, no green status dots.
+- Fonts: Satoshi (headings, brand), Geist Sans (UI), Geist Mono (numbers).
+- Captions panel shows Vox's lines only, time-stamped; still no candidate transcript on the candidate view.
+- Recruiter UI reference: Dribbble 11398840 (Josh Nelson); built with the same tokens, no stock UI kit.
+- Approved prototype: `design/v3/live.html`.
 
 ## Way of working
 - Everything runs on the VPS for now; deployment (Vercel/Render/Neon/LiveKit Cloud) decided later.

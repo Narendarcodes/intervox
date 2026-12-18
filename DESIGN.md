@@ -416,7 +416,7 @@ Source: `docs/DECISIONS.md` (6 owner grilling rounds). Where Parts I–II differ
 - One caption line under the interviewer: interviewer words only, toggleable (on by default).
 - Control bar: camera status, repeat question, end. **No Mute button.** Timer and "question x of n" in the top bar.
 - **No transcript on the candidate view.** The transcript is recruiter-only (scorecard).
-- Interviewer = pre-rendered state clips switched by `agent_state`: Idle, Greeting, Speaking, Listening, Thinking, Interrupted, Paused, Goodbye. Character: handmade felt puppet (`design/vox.jpg`), mostly still, nods/blinks while speaking, no lip-sync.
+- Interviewer = **Vox voice tile** (monogram + live waveform, state chip from `agent_state`); no clips or character (DECISIONS round 8, Part IV §40).
 - Video and audio are **never recorded**. Only events and transcript text are stored.
 
 ## 32. Camera, mic and tab rules (strikes)
@@ -441,7 +441,7 @@ Agent wiring, turn loop, prompts, latency plan and failure handling: `docs/AGENT
 - Phases: `waiting → greeting → asking → listening → deciding → (asking | closing) → completed`, plus `strike_hold`, `paused`, and terminal `ended_integrity`, `abandoned`.
 - Time: per-question soft budget = `duration × weight share`; the clock counts only active time (not paused, not strike hold). Over its budget a question gets no new probes. At 100% of duration: close after the current answer. At 110%: close immediately.
 - Probes only when the answer is shallow or a target criterion is uncovered; max 2 per question.
-- While deciding: a pre-generated short spoken acknowledgement (rotated) and the Thinking clip.
+- While deciding: a pre-generated short spoken acknowledgement (rotated) and the Thinking state on the voice tile.
 - Barge-in: candidate speech during TTS stops playback locally (Gnani TTS has no cancel message); the agent turn is saved as interrupted.
 - Checkpoint (`interviews.state` JSONB) after every event that changes state. Resume (refresh, network drop, worker redeploy) = reload checkpoint, "Welcome back", repeat the current question.
 
@@ -496,6 +496,7 @@ services/agent/agent/
 - Presence via MediaPipe face detection: **dropped** for MVP.
 - Custom `speech/` Gnani adapters and `SpeechProvider`: **dropped**; official `livekit-plugins-gnani` instead.
 - pgvector, `answer_embeddings` and similar-answer flags: **dropped** for MVP.
+- Pre-rendered felt-puppet clips: **dropped** (round 8); voice tile instead. Stock Astryx: **dropped**; own tokens (Part IV).
 - Eval scale 1–5 → 1–4; over-budget latency threshold 1500 → 2000 ms (the p95 target).
 - Everything runs on the VPS for now; Vercel / Render / Neon / LiveKit Cloud decided later.
 
@@ -504,3 +505,77 @@ services/agent/agent/
 - Fake-candidate harness: scripted answers through fake STT/TTS/LLM so CI runs a whole interview (questions, probes, strikes, reconnect, end, eval).
 - Dev access: SSH tunnel to the VPS (localhost = secure context for camera/mic).
 - Order: iv-5 engine + metrics math → iv-2b migration 0002 → iv-6 invite/consent/device check/strikes → iv-4 voice loop (needs Gnani + Mistral keys) → iv-7 eval → iv-8 recruiter UI → iv-9 architecture page → iv-10 demo.
+
+# Part IV: Visual design system (v3, locked 19 Dec 2026)
+
+Approved by the owner on 19 Dec 2026 from the live-screen prototype `design/v3/live.html` (published at `/v3/live.html` on gh-pages). It replaces the v2 look (IBM Plex, warm clay, felt puppet), which is archived in `design/v2/`.
+
+## 38. Direction
+- **Layout model:** micro1's Zara interview (big interviewer stage, question beside it, small self-view, timer always visible), in Intervox's own brand.
+- **Feel:** Apple-like restraint. Clean neutral canvas, one deep brand colour, generous space, large radii, real hierarchy from type size and weight, not decoration.
+- **Owner references:** Webio call UI (Pinterest pin 624030092108723394), green glass conference UI (pin 202028733278861372); recruiter screens follow Josh Nelson's "Video Interviewing Platform" (Dribbble 11398840).
+- **Banned (owner calls, 18–19 Dec):** felt or still interviewer clips, glowing orbs or gradient blobs, orange/terracotta palette, green "online" dots, emoji, decorative gradients, eyebrow labels on every block, colour used without meaning.
+
+## 39. Tokens
+Defined once in `apps/web/app/tokens.css` as CSS variables; Tailwind reads them. No raw hex anywhere else (lint rule).
+
+| Token | Value | Use |
+|---|---|---|
+| `--canvas` | `#F3F4F1` | page background |
+| `--card` | `#FFFFFF` | cards, controls |
+| `--line` | `#E4E7E2` | hairline borders, tracks |
+| `--ink` / `--ink-2` / `--ink-3` | `#0E1A16` / `#4B5A54` / `#8A968F` | text: primary / secondary / meta |
+| `--forest` / `--forest-2` / `--forest-3` | `#123D33` / `#1C5446` / `#2A6B5A` | brand: interviewer stage, question card, primary button, hover |
+| `--mint` / `--mint-2` | `#CFE7DC` / `#E8F3EE` | selected and current-item tints only |
+| `--alert` | `#B4321F` (+ bg `#FBECE9`, border `#F1C9C1`) | lost device, used chance, destructive confirm |
+- Contrast: ink on canvas 15:1, white on forest 11:1, ink-3 only for ≥ 12 px meta text (AA large).
+- Colour carries meaning only: forest = Intervox/Vox, mint = "current", alert = something is wrong. Success needs no colour.
+
+**Type.** Satoshi (Fontshare, ITF Free Font Licence: self-host the files as shipped, no subsetting) for the brand and headings; Geist Sans (OFL) for UI and body; Geist Mono (OFL) for every clock, count, score and metric.
+
+| Style | Font | Size / line | Weight |
+|---|---|---|---|
+| display | Satoshi | 34 / 40 | 700 |
+| title | Satoshi | 22 / 29 | 500–700 |
+| body | Geist | 15 / 22 | 400 |
+| ui | Geist | 14 / 20 | 500 |
+| meta | Geist | 12.5 / 16 | 400 |
+| numeric | Geist Mono | 13–44 | 400–500 |
+
+**Shape and space.** Radii: 28 (stage, sheets), 22 (cards), 16 (tiles), 12 (chips, buttons), round (icon buttons). Spacing on a 4 px grid: 4, 8, 12, 16, 20, 28, 40. One shadow: `0 1px 2px rgb(14 26 22 / .04), 0 10px 30px rgb(14 26 22 / .06)`; sheets use a deeper one. Icons: Lucide, 1.7 stroke, 22 px in 52 px round buttons.
+
+**Motion.** 120–200 ms ease-out for state changes; only the voice waveform and the speaking ring loop. `prefers-reduced-motion`: waveform becomes static bars, rings off.
+
+## 40. Components (candidate side)
+| Component | Spec |
+|---|---|
+| `TopBar` | wordmark · role + company + "15 min · 5 questions" · LIVE chip with Geist Mono clock · `End interview` (forest primary) |
+| `VoiceTile` (replaces `VideoStage`) | forest stage, Vox monogram (Satoshi "V" in a ring), 24-bar waveform driven by the agent's audio level; state chip top-left (`Speaking`, `Listening`, `Thinking`, `Follow-up`, `Paused`); nameplate "Vox · AI interviewer" bottom-left |
+| `SelfView` | 236×150 tile inside the stage, bottom-right, mirrored, "You" label; never covers the waveform |
+| `ControlBar` | round labelled icon buttons: Camera (status), Mic (status), Captions (toggle, mint when on), Repeat question. **No Mute.** Camera/Mic turn alert-red with "Camera lost"/"Mic lost" only during an incident |
+| `QuestionCard` | forest card: "Question n of N · topic", remaining time (mono), question text (title), per-question time track, N-step progress |
+| `CaptionsPanel` | white card, "Captions · Vox only", time-stamped Vox lines, the current line on mint; hidden by the Captions toggle. Never shows candidate speech |
+| `StrikeSheet` | modal over a blurred page: big mono countdown, reason title ("Come back to the interview tab", "Your microphone stopped", "Your camera stopped"), one line of help, 10 s bar, three chance pills (used = alert), "Chance n of 3" |
+| `ReconnectSheet` | same sheet, mono "9:41 to rejoin", "This isn't a strike", no chance pills |
+
+## 41. Screen plan
+Every screen is designed in `design/v3/<id>.html` (static HTML + the same tokens), reviewed by the owner, and only then built in Next.js. One file per screen, states switchable with `?s=`.
+
+| Id | Screen | Layout and content | States |
+|---|---|---|---|
+| c1 | Invite + consent | centred 560 px card on canvas: role, company, "AI interviewer, about 15 min", what is recorded (text only, never video/audio), the 3 integrity rules, resume upload, consent checkbox, `Continue` | default, uploading, invalid/expired link |
+| c2 | Device check | stage-sized camera preview (mirrored) + mic level meter (Geist Mono dB) + device pickers; `Start interview` enabled only when both tracks are live | checking, ready, blocked (permission denied: how to fix per browser) |
+| c3 | Live | the approved prototype | speaking, listening, thinking, follow-up, strikes, reconnect |
+| c4 | Ended | calm card: "Thanks, you're done", what happens next (recruiter reviews, email); variants for ended by candidate, "Ended: integrity", abandoned. No AI feedback | completed, ended early, integrity, abandoned |
+| r1 | Interviews list | left nav (Interviews, Roles, Ops), table: candidate, role, status chip, weighted score "k of n" (mono), date; filters | empty, loading, list |
+| r2 | Create role | JD textarea → `Suggest` → editable question list (drag order, lock) and 3–5 criteria cards (weight slider, 1–4 anchors) → `Lock and create invite` | drafting, suggesting, locked |
+| r3 | Scorecard | header with decision bar (advance / hold / reject + note); criterion cards (1–4 or "not assessed", confidence, evidence quotes linking to turns); transcript (recruiter only); strike timeline | evaluating, ready, low-confidence |
+| r4 | Ops | per-interview latency (e2e p50/p95, per-turn bars for eou/stt/ttft/ttfb in mono), conversation metrics, session events | normal, over budget |
+| a1 | Architecture | `/architecture`: diagrams (system, agent, data) + the 10k-scale design | — |
+
+Recruiter screens use the same tokens and type on a white workspace with a left nav (no stock UI kit). This replaces the earlier "stock Astryx" rule.
+
+## 42. Design workflow
+1. Screen designed as static HTML in `design/v3/` with all its states (one PR per screen group: candidate, recruiter).
+2. Owner approves on gh-pages.
+3. The Next.js build copies structure and tokens, not pixels; a Playwright screenshot test per state guards regressions (`apps/web/tests/visual/`).

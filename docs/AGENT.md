@@ -14,7 +14,7 @@ API names are from LiveKit Agents 1.x. Check them against `livekit-agents >= 1.9
 ## 2. Components
 ```mermaid
 flowchart LR
-  B[Browser: mic + camera tracks, strikes.ts, captions, clips] <-->|WebRTC + data + attributes| LK[LiveKit server on VPS]
+  B[Browser: mic + camera tracks, strikes.ts, captions, voice tile] <-->|WebRTC + data + attributes| LK[LiveKit server on VPS]
   LK <--> S[AgentSession: Silero VAD, Gnani STT, EnglishModel turn detector, Gnani TTS]
   S --> IA[InterviewerAgent: on_user_turn_completed hook]
   IA --> R[Runner: one asyncio loop, executes engine actions]
@@ -42,7 +42,7 @@ flowchart LR
 |---|---|
 | `Say(kind, text)` | `session.say(text, allow_interruptions = kind != goodbye)`, then `SetAgentState(speaking)`. Playback end → `SpeechDone`. The caption streams the same text. |
 | `StopSpeech` | Interrupt current speech handle (local stop; Gnani TTS has no cancel). |
-| `SetAgentState(clip)` | `state_pub` sets `agent_state`; the browser swaps the clip. |
+| `SetAgentState(state)` | `state_pub` sets `agent_state`; the voice tile changes its chip and waveform. |
 | `CallDecide` | Start the planner as a task; result → `Decided` / `DecideFailed`. |
 | `MarkInterrupted` | Agent turn saved with `interrupted=true` and the words actually spoken. |
 | `ShowStrike` / `HideOverlay` | `strike` attribute set / cleared; the browser draws the countdown. |
@@ -105,7 +105,7 @@ Keyterms: JD skills + criteria names + resume project names, set when the sessio
 | Mistral fail or slow | `DecideFailed` → next question (never blocks the conversation). |
 | Postgres write fails | Retry with backoff; keep going. The checkpoint is in memory until the write succeeds. If it's lost for > 30 s, log an error. |
 | Worker crash or redeploy | LiveKit re-dispatches the room. The new worker runs `from_checkpoint` → `Restored` → welcome back on the same question. |
-| Candidate drops | `Disconnected` → Paused clip, 10-min rejoin window, then `abandoned`. |
+| Candidate drops | `Disconnected` → Paused state, 10-min rejoin window, then `abandoned`. |
 
 ## 9. Per-turn metrics
 From `metrics_collected`: EOU (end-of-utterance delay), STT (time to the final transcript), TTS (time to the first byte). Planner TTFT is measured in `planner.py`. `speech_ms` and `words` come from turn timestamps and the transcript. `stt_confidence` comes from Gnani if returned. One `turn_metrics` row per agent turn that answers a candidate turn; ack audio is logged but not counted as the "first agent audio" for e2e.

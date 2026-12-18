@@ -27,8 +27,8 @@
 <text x="74" y="457" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">camera status, repeat, end</text>
 <text x="74" y="476" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">no Mute button</text>
 <rect x="60" y="530" width="260" height="90" rx="10" fill="#FFFDF9" stroke="#B9AE9F" stroke-width="1.2"/>
-<text x="74" y="556" font-size="15" font-weight="600" fill="#2A2520" text-anchor="start">VideoStage</text>
-<text x="74" y="577" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">8 felt-puppet clips</text>
+<text x="74" y="556" font-size="15" font-weight="600" fill="#2A2520" text-anchor="start">VoiceTile</text>
+<text x="74" y="577" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">Vox monogram + waveform</text>
 <text x="74" y="596" font-size="12.5" font-weight="400" fill="#6B6157" text-anchor="start">switched by agent_state</text>
 <rect x="60" y="650" width="260" height="110" rx="10" fill="#FFFDF9" stroke="#B9AE9F" stroke-width="1.2"/>
 <text x="74" y="676" font-size="15" font-weight="600" fill="#2A2520" text-anchor="start">Captions + overlays</text>
