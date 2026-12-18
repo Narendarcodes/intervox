@@ -5,7 +5,7 @@
 <!-- groups -->
 <rect x="40" y="130" width="300" height="420" rx="14" fill="#f3f6ff" stroke="#9fb3ff"/><text x="60" y="162" font-weight="bold" fill="#3550c8">Browser</text>
 <rect x="400" y="130" width="300" height="420" rx="14" fill="#f2fbf4" stroke="#8fd0a0"/><text x="420" y="162" font-weight="bold" fill="#2a8a45">Vercel</text>
-<rect x="760" y="130" width="420" height="600" rx="14" fill="#fff7ef" stroke="#f0b27a"/><text x="780" y="162" font-weight="bold" fill="#c06a15">Render (Docker, $50 credit)</text>
+<rect x="760" y="130" width="420" height="600" rx="14" fill="#fff7ef" stroke="#f0b27a"/><text x="780" y="162" font-weight="bold" fill="#c06a15">VPS (native, no Docker)</text>
 <rect x="1240" y="130" width="320" height="600" rx="14" fill="#f7f3ff" stroke="#b9a3f0"/><text x="1260" y="162" font-weight="bold" fill="#6a45c8">Managed services</text>
 <!-- boxes -->
 <g fill="#fff" stroke="#333" stroke-width="2">
