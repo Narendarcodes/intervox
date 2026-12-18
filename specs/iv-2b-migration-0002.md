@@ -15,7 +15,7 @@ Add the tables and columns the engine, agent and eval need, in one reversible Al
 - SQLAlchemy models in `app/models/tables.py` updated to match.
 
 ## done_when
-`alembic upgrade head` then `downgrade 0001` then `upgrade head` pass on PG16 in CI and on `ivpg` (55432).
+`alembic upgrade head` then `downgrade 0001` then `upgrade head` pass on PG16 in CI and on native PostgreSQL 16 (:55432).
 
 ## Tests (first)
 - `test_migrations.py`: up/down/up; columns and checks exist; an insert with a bad `session_events.kind` fails; `interview_metrics` cascades on interview delete.
