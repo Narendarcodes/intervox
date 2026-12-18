@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Intervox · Interview states</title><link rel="stylesheet" href="styles.css">
+<style>body{overflow:hidden} .mermaid svg{width:100% !important;max-width:100% !important;height:auto;max-height:300px}</style></head><body class="app"><div class="frame" style="width:1440px;height:900px;padding:32px 40px">
+<div class="row between"><div class="col g4"><h1 class="h-page">Interview states</h1><span class="s13 t2">Engine state is checkpointed in Postgres after every turn. The agent publishes agent_state; the UI and video clip follow it</span></div><div class="wm"><b></b>Intervox</div></div>
+<div class="mermaid" style="margin-top:24px;display:flex;justify-content:center">stateDiagram-v2
+  direction LR
+  [*] --> Waiting
+  Waiting --> Greeting: joins
+  Greeting --> Asking
+  Asking --> Listening: spoken or barge-in
+  Listening --> Deciding: end of turn
+  Deciding --> Asking: follow-up or next
+  Deciding --> Closing: last question or time up
+  Closing --> Completed
+  Completed --> [*]
+  Asking --> Paused: disconnect
+  Listening --> Paused: disconnect
+  Paused --> Asking: rejoin, repeat question
+  Paused --> Abandoned: 10 min</div><div class="card" style="margin-top:16px"><table><tr><th>Engine state</th><th>agent_state</th><th>Candidate UI</th><th>Video clip</th></tr><tr><td class="w5" style="height:36px">Waiting</td><td class="mono s13 t2" style="height:36px">initializing</td><td class="t2" style="height:36px">Waiting screen</td><td style="height:36px">Idle</td></tr><tr><td class="w5" style="height:36px">Greeting</td><td class="mono s13 t2" style="height:36px">speaking</td><td class="t2" style="height:36px">Live, speaking</td><td style="height:36px">Greeting, then Speaking</td></tr><tr><td class="w5" style="height:36px">Asking</td><td class="mono s13 t2" style="height:36px">speaking</td><td class="t2" style="height:36px">Live, speaking</td><td style="height:36px">Speaking</td></tr><tr><td class="w5" style="height:36px">Asking, barge-in</td><td class="mono s13 t2" style="height:36px">listening</td><td class="t2" style="height:36px">Live, listening</td><td style="height:36px">Interrupted, then Listening</td></tr><tr><td class="w5" style="height:36px">Listening</td><td class="mono s13 t2" style="height:36px">listening</td><td class="t2" style="height:36px">Live, listening</td><td style="height:36px">Listening</td></tr><tr><td class="w5" style="height:36px">Deciding</td><td class="mono s13 t2" style="height:36px">thinking</td><td class="t2" style="height:36px">Live, thinking</td><td style="height:36px">Thinking</td></tr><tr><td class="w5" style="height:36px">Paused</td><td class="mono s13 t2" style="height:36px">(disconnected)</td><td class="t2" style="height:36px">Reconnecting overlay</td><td style="height:36px">Paused</td></tr><tr><td class="w5" style="height:36px">Closing</td><td class="mono s13 t2" style="height:36px">speaking</td><td class="t2" style="height:36px">Live, speaking</td><td style="height:36px">Goodbye</td></tr><tr><td class="w5" style="height:36px">Completed / Abandoned</td><td class="mono s13 t2" style="height:36px">—</td><td class="t2" style="height:36px">Complete page</td><td style="height:36px">—</td></tr></table></div></div>
+<script type="module">import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+mermaid.initialize({startOnLoad:true,theme:'base',fontFamily:'IBM Plex Sans',themeVariables:{fontFamily:'IBM Plex Sans',fontSize:'16px',primaryColor:'#FFFFFF',primaryBorderColor:'#D4D4D8',primaryTextColor:'#171717',lineColor:'#737373',secondaryColor:'#F4F4F5',tertiaryColor:'#FAFAFA',clusterBkg:'#F4F4F5',clusterBorder:'#E4E4E7',edgeLabelBackground:'#FAFAFA',noteBkgColor:'#F3E3DA',noteBorderColor:'#A8492A'},flowchart:{curve:'basis',padding:12,nodeSpacing:28,rankSpacing:40},state:{}});
+window.mermaidDone=true;</script></body></html>
