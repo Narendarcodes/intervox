@@ -8,13 +8,14 @@ AI voice interviewer: recruiters define a role and criteria, share a link, and r
 Stack: Next.js 15 · FastAPI · PostgreSQL · LiveKit Agents · Gnani STT/TTS · LLM
 
 ## Run locally
-`make install`, then `make dev` (web :3000, API :8000) and `make check` (ruff, pytest, tsc, eslint). Copy `.env.example` to `.env`. Migrations: `cd services/api && uv run alembic upgrade head` (needs DATABASE_URL; `docker compose up db` for local).
+`make install`, then `make dev` (web :3000, API :8000) and `make check` (ruff, pytest, tsc, eslint). Copy `.env.example` to `.env`. Migrations: `cd services/api && uv run alembic upgrade head` (needs DATABASE_URL). Local DB: native PostgreSQL 16 on the VPS, port 55432 (no Docker).
 
 ## Deploy
-Web: Vercel, root `apps/web`. API + agent: Render Blueprint `render.yaml` (Docker; API runs `alembic upgrade head` before deploy). Secrets are set in each dashboard, never committed.
+Everything runs natively on the VPS for now (no Docker). Hosting is decided at the end: Azure for Students (VM + Flexible PostgreSQL) or Render/Railway, whose config is written then. Secrets live only in the host env, never in git.
 
 ## Decisions
 Recorded here as they are made (provider fallbacks, scope cuts, trade-offs).
 
 Status: spec v1, implementation starting (iv-1).
+- 2026-12-19: No Docker. Compose file, app Dockerfiles and render.yaml removed: the Render credit isn't available and containers added disk and no purpose on one VPS. PostgreSQL 16 and LiveKit server run natively.
 - 2026-12-18: Astryx deferred. The npm package `astryx` is an empty 0.0.0 placeholder, so the web skeleton ships without it; UI kit to be decided before iv-6/iv-8.

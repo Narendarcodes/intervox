@@ -47,12 +47,12 @@ Real auth (recruiter passcode only), ATS integration, multi-tenant orgs, video, 
 | Web | Next.js 15 App Router, React 19, TS | Required by brief |
 | UI | Astryx (pinned), LiveKit React components | Accessible base; custom work only on Live + Scorecard |
 | API | Python 3.12, FastAPI, Pydantic v2 | Required; async + typed schemas |
-| DB | Postgres (Neon) + SQLAlchemy 2 async + Alembic | Relational data, transactional per-turn checkpoints; Mongo adds nothing |
+| DB | PostgreSQL 16 (native on VPS) + SQLAlchemy 2 async + Alembic | Relational data, transactional per-turn checkpoints; Mongo adds nothing |
 | Realtime | LiveKit Cloud (SFU) + LiveKit Agents (Python) | WebRTC, AEC, VAD, barge-in, reconnects for free; raw WS too risky in 2 days |
 | Speech | Gnani STT (Prisma) + TTS via `livekit-plugins-gnani`, en-IN | Required; their product, so quality here is graded |
 | LLM | Fast model for live turns; stronger model, JSON output, for eval | Latency vs accuracy split |
 | Jobs | Postgres `eval_jobs` table polled by API worker | One eval per interview; queue only in the scale story |
-| Hosting | Vercel (web), Render (API + agent, Docker, $50 credit), LiveKit Cloud, Neon | Long-running agent can't be serverless |
+| Hosting | Now: everything native on the VPS (PostgreSQL 16, LiveKit server binary, uv/pnpm). At submission: Azure for Students (VM + Flexible PostgreSQL) or Render/Railway, decided then | No Docker: one host, no purpose for containers; the long-running agent can't be serverless |
 | CI | GitHub Actions: ruff, pytest, tsc, eslint | Green on every push |
 
 ## 6. Architecture
@@ -65,7 +65,7 @@ flowchart LR
   subgraph Vercel
     W[Next.js app<br/>/, /i/:token, /architecture]
   end
-  subgraph Render
+  subgraph VPS
     API[FastAPI<br/>REST + token issuer]
     EV[Eval worker<br/>polls eval_jobs]
     AG[Agent worker<br/>LiveKit Agents]
@@ -185,7 +185,7 @@ Built now as small interfaces, swapped later without touching the interview logi
 | `InterviewStore` (state + turns) | Postgres direct | Postgres + PgBouncer, partitioned turns |
 | `JobQueue` (eval) | Postgres table | SQS / Redis Streams |
 | `SpeechProvider`, `LLMProvider` | Gnani, one LLM | Pooled connections, fallback providers, per-provider rate limits |
-| Agent worker | 1 Render instance | Autoscaled pool on LiveKit dispatch depth |
+| Agent worker | 1 worker on the VPS | Autoscaled pool on LiveKit dispatch depth |
 | Metrics sink | `turn_metrics` table | OpenTelemetry → time-series store |
 Rule: no interview state in worker memory, ever. That is what lets workers scale out and survive redeploys.
 
@@ -218,7 +218,7 @@ Consent stored with timestamp and disclosure version; invite tokens 128-bit rand
 | Risk | Mitigation |
 |---|---|
 | Gnani plugin/credits issue | Test Fri night first. Brief allows a fallback provider: swap via one adapter interface (`SpeechProvider`), log the reason in README "Decisions" |
-| Agent cold start on Render | Keep one worker warm; health ping |
+| Agent cold start | Keep one worker warm; health ping |
 | LLM latency spikes | Short prompts, streaming, fast model, 2 s timeout → filler line |
 | Time | Recruiter side stays stock Astryx; cut ops charts before cutting resume |
 
@@ -247,7 +247,7 @@ intervox/
   packages/shared/          JSON schemas shared by api + agent (criteria, decision, eval)
   docs/                     architecture.svg, wireframes, ADRs
   .claude/skills/karpathy-guidelines/SKILL.md
-  AGENTS.md  CLAUDE.md  DESIGN.md  tasks.json  Makefile  docker-compose.yml
+  AGENTS.md  CLAUDE.md  DESIGN.md  tasks.json  Makefile
 ```
 `engine.py` is pure (input event → new state + actions) so it is unit-tested without audio, LLM or DB.
 
@@ -378,7 +378,7 @@ Agent publishes `agent_state` and `q_index` as participant attributes, so the UI
 `DATABASE_URL, LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET, GNANI_API_KEY, LLM_PROVIDER, LLM_API_KEY, LLM_FAST_MODEL, LLM_EVAL_MODEL, RECRUITER_PASSCODE_HASH, WEB_ORIGIN, NEXT_PUBLIC_API_URL, NEXT_PUBLIC_LIVEKIT_URL`
 
 ## 27. Deployment
-- Web on Vercel (root `apps/web`). API and agent as two Render services from one Dockerfile each; agent runs `python -m agent.main start`.
+- Decided at submission (see §5). Whatever the host: web `pnpm build && pnpm start`, API `uvicorn`, agent `python -m agent.main start`, migrations `alembic upgrade head` before start; no containers required.
 - Migrations run in API release step (`alembic upgrade head`).
 - Redeploy-safe: agent handles SIGTERM by checkpointing and leaving the room; LiveKit re-dispatches.
 
