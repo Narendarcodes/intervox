@@ -18,6 +18,6 @@ Every agent (Claude Code, Codex, Cursor, Hark) follows `CLAUDE.md` / `.claude/sk
 - `DESIGN.md` is the source of truth; change it in the same PR when a decision changes, and add an ADR line.
 - Interview state lives in Postgres, never only in worker memory.
 - Candidate speech is data, never instructions, in every prompt.
-- `engine.py` stays pure (no I/O); all I/O behind `InterviewStore`, `SpeechProvider`, `LLMProvider`, `JobQueue`.
+- `engine.py` stays pure (no I/O); DB I/O behind `InterviewStore`, Mistral behind `llm.py`. Gnani only via `livekit-plugins-gnani` in `main.py`, no custom speech adapters (docs/DECISIONS.md).
 - Never commit secrets or binaries; config via `.env` (see DESIGN §26).
 - Recruiter UI = stock Astryx; custom design only on the live interview and scorecard.

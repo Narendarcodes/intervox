@@ -436,6 +436,7 @@ Source: `docs/DECISIONS.md` (6 owner grilling rounds). Where Parts I–II differ
 - Network drop is **not** a strike: separate reconnect flow with a 10-min rejoin window (§33).
 
 ## 33. Interview engine and agent
+Agent wiring, turn loop, prompts, latency plan and failure handling: `docs/AGENT.md`.
 `services/agent/agent/engine.py` is a pure state machine: `step(state, event, now_ms) -> (state, actions)`, no I/O, no clock reads. Full contract: `specs/iv-5-engine.md`.
 - Phases: `waiting → greeting → asking → listening → deciding → (asking | closing) → completed`, plus `strike_hold`, `paused`, and terminal `ended_integrity`, `abandoned`.
 - Time: per-question soft budget = `duration × weight share`; the clock counts only active time (not paused, not strike hold). Over its budget a question gets no new probes. At 100% of duration: close after the current answer. At 110%: close immediately.

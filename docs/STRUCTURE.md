@@ -22,6 +22,7 @@ intervox/
 │
 ├── = docs/
 │   ├── = DECISIONS.md               Locked owner decisions (source of truth)
+│   ├── + AGENT.md                   Interviewer agent design: wiring, turn loop, prompts, latency, failures
 │   ├── = architecture.svg
 │   ├── = wireframes-candidate.svg
 │   ├── = wireframes-recruiter.svg
