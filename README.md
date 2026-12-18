@@ -7,7 +7,11 @@ AI voice interviewer: recruiters define a role and criteria, share a link, and r
 
 Stack: Next.js 15 · FastAPI · PostgreSQL · LiveKit Agents · Gnani STT/TTS · LLM
 
+## Run locally
+`make install`, then `make dev` (web :3000, API :8000) and `make check` (ruff, pytest, tsc, eslint). Copy `.env.example` to `.env`.
+
 ## Decisions
 Recorded here as they are made (provider fallbacks, scope cuts, trade-offs).
 
 Status: spec v1, implementation starting (iv-1).
+- 2026-12-18: Astryx deferred. The npm package `astryx` is an empty 0.0.0 placeholder, so the web skeleton ships without it; UI kit to be decided before iv-6/iv-8.
