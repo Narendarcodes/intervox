@@ -396,3 +396,120 @@ Agent publishes `agent_state` and `q_index` as participant attributes, so the UI
 - ADR-3 No overall AI verdict; human decides
 - ADR-4 Postgres job table now, queue at scale behind `JobQueue`
 - ADR-5 No audio storage by default (privacy, cost)
+
+# Part III: Decisions, 18 Dec 2026 (owner review of design v2)
+
+## 30. Live screen becomes a video call
+- Candidate grants mic **and camera** on the mic-check page (camera required, preview shown, device pickers for both).
+- Layout: interviewer video tile large and centred; candidate self-view small in the bottom-right corner (mirrored); one caption line under the interviewer; control bar bottom-centre: mic, camera, repeat question, end. Timer and question progress in the top bar.
+- **Transcript rail removed from the candidate view.** A running transcript makes candidates read instead of talk and adds visual noise. It stays on the recruiter scorecard only. Candidate gets a "Show captions" toggle (on by default) for accessibility.
+- Video transport: candidate publishes audio + video tracks to the LiveKit room; the interviewer tile plays the pre-rendered state clips (Idle, Greeting, Speaking, Listening, Thinking, Interrupted, Paused, Goodbye) switched by `agent_state`.
+- Video is **not recorded or stored**. Only presence signals are kept (see §33): computed in the browser with MediaPipe face detection at 1 fps, sent as events. They are integrity flags for the recruiter and never change a score.
+
+## 31. Agent design
+```
+services/agent/agent/
+  main.py          entrypoint: join room, build AgentSession, wire everything
+  engine.py        InterviewEngine: pure (event, state) -> (state, actions[]); no I/O
+  planner.py       decide(): Mistral small, JSON {action, followup, covered_criteria, answer_quality, reason}
+  speech/gnani_stt.py, speech/gnani_tts.py   streaming adapters behind SpeechProvider
+  llm.py           LLMProvider: Mistral chat + embed, retries, timeouts
+  store.py         InterviewStore: checkpoint state, append turns, enqueue eval
+  metrics.py       MetricsCollector: per-turn timings -> turn_metrics
+  presence.py      receives browser presence events over data channel -> session_events
+  state_pub.py     publishes agent_state + q_index as participant attributes
+  prompts.py
+```
+Turn loop: Silero VAD + turn detector -> Gnani STT final -> `engine.on_candidate_turn()` -> action:
+- `ASK(q)` / `PROBE(text)` -> Gnani TTS -> audio; `agent_state=speaking`
+- `DECIDE` -> short spoken acknowledgement while `planner.decide()` runs; `agent_state=thinking`
+- `CLOSE` -> goodbye, `store.complete()` enqueues `eval_jobs`
+Barge-in: on user speech during TTS, stop playback, mark agent turn `interrupted=true`, clip Interrupted then Listening.
+Every turn: `store.append_turn()` + `metrics.flush(turn)` + checkpoint `interviews.state`. Resume = reload checkpoint, repeat current question.
+After the call: API eval worker embeds candidate answers, scores criteria with evidence, computes `interview_metrics`.
+
+## 32. Metrics: definitions and formulas
+Per turn (written by agent, `turn_metrics`), from LiveKit Agents metrics events:
+| Metric | Definition |
+|---|---|
+| eou_ms | candidate stops speaking -> turn detector commits end of turn |
+| stt_ms | end of audio -> final transcript |
+| llm_ttft_ms | prompt sent -> first token (decide or question text) |
+| tts_ttfb_ms | text sent -> first audio byte |
+| e2e_ms | eou_ms + llm_ttft_ms + tts_ttfb_ms (what the candidate feels as silence) |
+| speech_ms, words | duration and word count of the turn |
+| stt_confidence | mean word confidence from Gnani (null if not returned) |
+
+Per interview (computed once at completion, `interview_metrics`):
+| Metric | Formula |
+|---|---|
+| e2e p50 / p95 | percentile_cont(0.5 / 0.95) over agent turns' e2e_ms |
+| over_budget_turns | count(e2e_ms > 1500) |
+| talk_ratio | Σ candidate speech_ms / Σ all speech_ms (target 0.6–0.8) |
+| dead_air | gaps between consecutive turns > 3000 ms: count and total ms |
+| interruptions | count(agent turns where interrupted) |
+| reconnects | count(session_events kind=reconnect) |
+| coverage | questions_asked / questions_planned; criteria_covered = union of decide() covered_criteria |
+| probes_per_question | probes_total / questions_asked |
+| answer_words_avg, wpm | mean words per candidate turn; Σ words / Σ speech minutes |
+| time_used_ratio | (ended_at − started_at) / role.duration_s |
+| presence | face_missing_s, multiple_faces_events, camera_off_s, tab_hidden_events |
+
+Evaluation (per criterion, eval worker):
+- Score on an anchored **1–4** scale (no middle option; replaces 1–5 in §10), or null = not assessed.
+- Evidence = verified exact quotes with turn numbers; a score with no verified quote becomes null.
+- Run twice at temperature 0; criteria differing by > 1 point -> confidence low.
+- weighted_score = Σ(wᵢ·sᵢ) / Σ(wᵢ) over assessed criteria only; shown with "k of n criteria assessed". No hire/no-hire verdict.
+- Integrity flags (injection attempt, presence events, answer similarity, see §33) are listed separately and never change scores.
+
+## 33. Schema changes (migration 0002) and pgvector
+Numbers go in normal tables. pgvector is used for one job: **answer embeddings**, to (a) pull the most relevant candidate turns per criterion into the eval prompt and (b) flag near-identical answers across candidates for the same question (scripted or shared answers).
+```sql
+CREATE EXTENSION IF NOT EXISTS vector;
+
+ALTER TABLE turn_metrics
+  ADD COLUMN eou_ms int, ADD COLUMN speech_ms int, ADD COLUMN words int,
+  ADD COLUMN stt_confidence real;
+
+CREATE TABLE interview_metrics (
+  interview_id uuid PRIMARY KEY REFERENCES interviews(id) ON DELETE CASCADE,
+  computed_at timestamptz NOT NULL DEFAULT now(),
+  e2e_p50_ms int, e2e_p95_ms int, over_budget_turns int,
+  talk_ratio real, dead_air_count int, dead_air_ms int,
+  interruptions int, reconnects int,
+  questions_planned int, questions_asked int, probes_total int,
+  criteria_covered text[], answer_words_avg real, wpm real, time_used_ratio real,
+  presence jsonb   -- {face_missing_s, multiple_faces_events, camera_off_s, tab_hidden_events}
+);
+
+CREATE TABLE answer_embeddings (
+  turn_id bigint PRIMARY KEY REFERENCES turns(id) ON DELETE CASCADE,
+  interview_id uuid NOT NULL REFERENCES interviews(id) ON DELETE CASCADE,
+  role_id uuid NOT NULL REFERENCES roles(id),
+  q_index int NOT NULL,
+  model text NOT NULL,            -- mistral-embed
+  embedding vector(1024) NOT NULL
+);
+CREATE INDEX ON answer_embeddings USING hnsw (embedding vector_cosine_ops);
+CREATE INDEX ON answer_embeddings (role_id, q_index);
+
+ALTER TABLE evaluations
+  ADD COLUMN scale smallint NOT NULL DEFAULT 4,
+  ADD COLUMN weighted_score real, ADD COLUMN assessed_count smallint,
+  ADD COLUMN consistency jsonb;   -- per criterion: [run1, run2]
+-- session_events.kind gains: camera_off | face_missing | multiple_faces | tab_hidden | similar_answer
+```
+Similarity flag: for each candidate answer, nearest neighbour among other interviews with same role_id and q_index; cosine similarity ≥ 0.92 -> `session_events(kind=similar_answer, detail={other_interview_id, similarity})`.
+
+## 34. Specs and way of working
+- `specs/iv-N.md` per task, written before code: goal, interface (functions, routes, tables), done_when, tests. One task = one branch = one PR; CI green before merge; `tasks.json.passes` flips only when done_when is proven.
+- Order: tests first for pure parts (engine, metrics math, verify_quotes, similarity), then wiring.
+- Repo additions: `specs/`, `services/agent/agent/{planner,metrics,presence,state_pub,llm}.py`, `services/agent/agent/speech/`, `services/api/app/eval/{worker,verify,embed,metrics}.py`, `apps/web/components/live/{VideoStage,SelfView,Captions,ControlBar,ReconnectOverlay}.tsx`, `apps/web/lib/presence.ts`.
+
+## 35. Task order from here
+1. **iv-5** engine + `metrics_math.py` (pure, no keys): state machine, budgets, probe/next/close, checkpoint shape, all §32 formulas with unit tests.
+2. iv-2b: migration 0002 (§33) + test on PG16 with pgvector image.
+3. iv-6: invite, consent, mic + camera check (camera required), presence events.
+4. iv-4: agent voice loop with Gnani + Mistral, turn_metrics (needs keys).
+5. iv-7: eval worker: embeddings, evidence, verify_quotes, 1–4 scoring, similarity flags, interview_metrics.
+6. iv-8 recruiter UI, iv-9 architecture page, iv-3 deploy, iv-10 demo.
