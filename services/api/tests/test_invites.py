@@ -7,10 +7,10 @@ import os
 import uuid
 
 import pytest
+from alembic.config import Config
 from fastapi.testclient import TestClient
 
 from alembic import command
-from alembic.config import Config
 
 pytestmark = pytest.mark.skipif(not os.environ.get("DATABASE_URL"), reason="no DATABASE_URL")
 
@@ -190,7 +190,7 @@ def test_resume_abuse_rejected(ctx, name, data, ctype, code) -> None:  # AC-6.4,
 
 
 def test_resume_extraction_timeout(ctx, monkeypatch) -> None:  # A-6.3
-    import app.resume as resume
+    from app import resume
 
     client, role, _ = ctx
     monkeypatch.setattr(resume, "TIMEOUT_S", 0.001)
