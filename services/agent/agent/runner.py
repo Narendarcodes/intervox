@@ -120,6 +120,7 @@ class Runner:
                 answers=answers,
                 probes_left=a.probes_left,
                 over_budget=a.over_budget,
+                q_index=a.q_index,
             )
         except Exception as exc:  # noqa: BLE001 - any planner error must become DecideFailed
             result = e.DecideFailed(type(exc).__name__)
