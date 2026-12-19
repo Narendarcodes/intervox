@@ -28,6 +28,7 @@ typecheck:
 
 test:
 	cd services/api && uv run pytest -q
+	cd apps/web && pnpm unit
 	cd apps/web && pnpm e2e --reporter=line
 	cd services/agent && uv run pytest -q --cov=agent --cov-report=
 	# iv-5d: engine + metrics coverage floor, per file (AC-5d)
