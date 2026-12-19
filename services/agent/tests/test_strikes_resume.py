@@ -44,7 +44,7 @@ def test_10_strike_not_fixed_ends_integrity():
 
 def test_11_third_strike_ends_integrity():
     evs = []
-    for t in (6000, 30000, 60000):
+    for t in (6000, 20000, 34000):  # all three land before the run ends (~58 s)
         evs += [(t, e.Incident("tab_hidden")), (t + 2000, e.IncidentCleared("tab_hidden"))]
     tr = run(PLAN, events=evs)
     assert [s.chance for s in tr.of(e.ShowStrike)] == [1, 2]

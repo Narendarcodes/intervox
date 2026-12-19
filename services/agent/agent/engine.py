@@ -215,9 +215,9 @@ def step(plan: Plan, state: State, event, now_ms: int):
         st.q_active_ms += dt
         st.active_ms = min(st.active_ms + dt, limit)
     elif st.phase == "strike_hold":
-        st.hold_left_ms = max(0, st.hold_left_ms - dt)
+        st.hold_left_ms = max(0, (st.hold_left_ms or 0) - dt)
     elif st.phase == "paused":
-        st.pause_deadline_ms = max(0, st.pause_deadline_ms - dt)
+        st.pause_deadline_ms = max(0, (st.pause_deadline_ms or 0) - dt)
     _handle(plan, st, event, out)
     if st.phase == "strike_hold" and st.hold_left_ms <= 0:
         out.append(LogEvent("strike_timeout"))
@@ -331,14 +331,17 @@ def _handle(plan, st, ev, out):
 
 
 def _strike_card(plan, st, kind):
-    return ShowStrike(kind, st.strikes, plan.max_strikes, -(-st.hold_left_ms // 1000))
+    return ShowStrike(kind, st.strikes, plan.max_strikes, -(-(st.hold_left_ms or 0) // 1000))
 
 
 def _resume(plan, st, out, phase):
     st.paused_phase = st.pause_deadline_ms = None
     if phase == "strike_hold":
         st.phase = "strike_hold"
-        out += [_strike_card(plan, st, st.open_incidents[0]), SetAgentState("paused")]
+        out += [
+            _strike_card(plan, st, (st.open_incidents or ["unknown"])[0]),
+            SetAgentState("paused"),
+        ]
     elif phase == "closing":
         _close(st, out)
     else:
