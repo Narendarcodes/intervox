@@ -38,8 +38,8 @@ def parse(raw: str, criteria, probes_left: int) -> e.Decided:
 
 
 class Planner:
-    """Also holds the early-close guard: before half the questions, `close` needs
-    answer_quality=none twice in a row; otherwise it becomes `next`."""
+    """Also holds the close guard: `close` needs answer_quality=none twice in a row, at any
+    question; otherwise it becomes `next`. The candidate ends early with End, not by voice."""
 
     def __init__(self, call, n_questions: int, timeout_s: float = 3.0):
         self.call, self.n, self.timeout_s = call, n_questions, timeout_s
@@ -54,8 +54,7 @@ class Planner:
         except InvalidPlan as exc:
             return e.DecideFailed(f"invalid:{exc}")
         self._nones = self._nones + 1 if d.answer_quality == "none" else 0
-        early = q_index + 1 < self.n / 2
-        if d.action == "close" and (d.answer_quality != "none" or (early and self._nones < 2)):
+        if d.action == "close" and self._nones < 2:
             d = e.Decided("next", "", d.covered_criteria, d.answer_quality)
         return d
 

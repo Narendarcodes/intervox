@@ -103,9 +103,23 @@ async def test_close_early_needs_none_twice():
     assert (await p.decide(**KW, q_index=1)).action == "close"
 
 
-async def test_close_late_with_none_is_allowed():
+async def test_one_none_never_closes_even_late():
+    # live bug 19 Dec: a split first answer was judged none and closed a 2-question interview
+    for n, qi in ((2, 0), (4, 2), (4, 3)):
+        p = Planner(seq(j("close", q="none")), n)
+        assert (await p.decide(**KW, q_index=qi)).action == "next"
+
+
+async def test_close_late_needs_none_twice():
     p = Planner(seq(j("close", q="none")), 4)
-    assert (await p.decide(**KW, q_index=2)).action == "close"
+    assert (await p.decide(**KW, q_index=2)).action == "next"
+    assert (await p.decide(**KW, q_index=3)).action == "close"
+
+
+async def test_a_real_answer_resets_the_none_run():
+    p = Planner(seq(j("close", q="none"), j("next", q="shallow"), j("close", q="none")), 4)
+    for qi in range(3):
+        assert (await p.decide(**KW, q_index=qi)).action == "next"
 
 
 def test_answer_is_wrapped_as_data():
