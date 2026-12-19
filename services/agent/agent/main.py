@@ -1,18 +1,97 @@
-"""LiveKit Agents worker entrypoint. Run: python -m agent.main start"""
+"""LiveKit Agents worker entrypoint. Run: python -m agent.main start
 
+Glue only; the logic is in runner/engine/planner/store/session_fx (unit-tested).
+Covered end to end by the live run (iv-4g)."""
+
+import asyncio
+import logging
+import os
+import time
+
+import asyncpg
 from livekit import agents
+from livekit.agents import Agent, AgentSession, StopResponse
+from livekit.plugins import gnani
 
+from agent import engine as e
 from agent.config import load
+from agent.llm import mistral_call
+from agent.planner import Planner
+from agent.runner import Runner
+from agent.session_fx import SessionFx, plan_from_row
+from agent.store import Store, dsn, room_interview_id
+
+log = logging.getLogger("intervox.agent")
+
+
+class InterviewerAgent(Agent):
+    def __init__(self, on_answer):
+        super().__init__(instructions="Interviewer. Replies come from the engine only.")
+        self._on_answer = on_answer
+
+    async def on_user_turn_completed(self, turn_ctx, new_message):
+        text = new_message.text_content or ""
+        if text.strip():
+            asyncio.get_running_loop().create_task(self._on_answer(text))
+        raise StopResponse
 
 
 async def entrypoint(ctx: agents.JobContext) -> None:
-    # iv-4b wires the runner, Gnani STT/TTS and the planner.
+    cfg = load()
+    iid = room_interview_id(ctx.room.name)
+    if iid is None:
+        log.warning("refusing room: not an interview room")
+        return
+    pool = await asyncpg.create_pool(dsn(cfg.database_url), min_size=1, max_size=4)
+    store = Store(pool, iid)
+    row = await store.load()
+    if row is None or row["consent_at"] is None:
+        log.warning("refusing interview %s: no consent", iid)
+        await pool.close()
+        return
+    plan = plan_from_row(row)
+    cp = row["checkpoint"]
+    state = e.from_checkpoint(cp) if cp else e.start(plan)
+
     await ctx.connect()
+    session = AgentSession(
+        stt=gnani.STT(language="en-IN", api_key=cfg.gnani_api_key),
+        tts=gnani.TTS(api_key=cfg.gnani_api_key, language="en-IN", synthesize_method="websocket"),
+    )
+    stop = asyncio.Event()
+
+    async def on_finish(reason):
+        log.info("interview %s finished: %s", iid, reason)
+        stop.set()
+
+    planner = Planner(mistral_call(cfg.llm_api_key, cfg.llm_model), len(plan.questions))
+    fx = SessionFx(session, ctx.room.local_participant, store, planner, on_finish)
+    t0 = time.monotonic()
+    runner = Runner(plan, state, fx, lambda: int((time.monotonic() - t0) * 1000))
+    fx.runner = runner
+
+    def spawn(coro):
+        asyncio.get_running_loop().create_task(coro)
+
+    ctx.room.on("data_received", lambda p: spawn(runner.on_data(p.topic or "", p.data)))
+    ctx.room.on("participant_disconnected", lambda _p: spawn(runner.handle(e.Disconnected())))
+    ctx.room.on("participant_connected", lambda _p: spawn(runner.handle(e.Reconnected())))
+
+    await session.start(InterviewerAgent(runner.on_answer), room=ctx.room)
+    await ctx.wait_for_participant()
+    await runner.handle(e.Restored() if cp else e.CandidateJoined())
+    await runner.tick_loop(stop)
+    await asyncio.sleep(2)  # let the goodbye finish playing
+    await pool.close()
+    ctx.shutdown(reason="interview finished")
 
 
 def main() -> None:
     cfg = load()  # fails fast, names only, before the worker registers
-    agents.cli.run_app(agents.WorkerOptions(entrypoint_fnc=entrypoint, agent_name=cfg.agent_name))
+    # :8081 (the SDK default) is taken on the VPS by another service
+    port = int(os.environ.get("AGENT_HTTP_PORT", "8091"))
+    opts = agents.WorkerOptions(entrypoint_fnc=entrypoint, agent_name=cfg.agent_name, port=port)
+    agents.cli.run_app(opts)
 
 
 if __name__ == "__main__":
