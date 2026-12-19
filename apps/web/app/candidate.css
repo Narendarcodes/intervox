@@ -25,6 +25,6 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stro
 .field{height:44px;border:1px solid var(--line);border-radius:12px;display:flex;align-items:center;padding:0 14px;font-size:14px}
 .stagec{position:relative;border-radius:var(--r-xl);overflow:hidden;aspect-ratio:16/9;background:#2D322F}
 .stagec video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
-.lvl{display:flex;gap:4px;align-items:flex-end;height:28px}.lvl i{width:6px;border-radius:3px;background:var(--line)}.lvl i.on{background:var(--forest)}
+.lvl{display:flex;gap:4px;align-items:flex-end;height:28px}.lvl i{width:6px;border-radius:3px;background:var(--line)}.lvl i.on{background:var(--forest)}.lvl i{transition:background-color 90ms linear}
 .check{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--ink-3);display:flex;align-items:center;justify-content:center;flex:none;margin-top:1px;color:#fff}
 .check.on{background:var(--forest);border-color:var(--forest)}

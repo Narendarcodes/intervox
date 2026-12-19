@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { use, useCallback, useEffect, useRef, useState } from "react";
 
 import { getInvite, join, minutes, type Invite } from "@/lib/api";
+import { barsFor, rmsDb, smooth } from "@/lib/meter";
 import { Icon } from "@/lib/icons";
 
 type Phase = "checking" | "ready" | "blocked";
@@ -57,24 +58,35 @@ export default function CheckPage({ params }: { params: Promise<{ token: string 
     return () => stream.current?.getTracks().forEach((t) => t.stop());
   }, [start]);
 
-  // Mic level as bars only (no raw numbers on screen).
+  // Mic level as bars only (no raw numbers on screen). The AudioContext can start
+  // suspended under the autoplay policy, so resume it now and on the next tap.
   useEffect(() => {
     if (phase !== "ready" || !stream.current) return;
     const ctx = new AudioContext();
+    const resume = () => void ctx.resume();
+    resume();
+    window.addEventListener("pointerdown", resume);
     const an = ctx.createAnalyser();
+    an.fftSize = 1024;
     ctx.createMediaStreamSource(stream.current).connect(an);
-    const buf = new Uint8Array(an.fftSize);
+    const buf = new Float32Array(an.fftSize);
     let raf = 0;
-    const tick = () => {
-      an.getByteTimeDomainData(buf);
-      const peak = buf.reduce((m, x) => Math.max(m, Math.abs(x - 128)), 0) / 128;
-      setLevel(Math.min(BARS, Math.round(peak * BARS * 2)));
+    let shown = 0;
+    let smoothed = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      an.getFloatTimeDomainData(buf);
+      smoothed = smooth(smoothed, barsFor(rmsDb(buf), BARS), now - last);
+      last = now;
+      const n = Math.round(smoothed);
+      if (n !== shown) setLevel((shown = n));
       raf = requestAnimationFrame(tick);
     };
-    tick();
+    raf = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(raf);
-      ctx.close();
+      window.removeEventListener("pointerdown", resume);
+      void ctx.close();
     };
   }, [phase]);
 

@@ -75,3 +75,10 @@ test("c2: permission denied shows the blocked state and keeps Start disabled", a
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
   await expect(page.getByText("How to allow it")).toBeVisible();
 });
+
+test("c2 mic level bars follow the microphone", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/i/tok/check");
+  await expect(page.getByText("Microphone is working")).toBeVisible();
+  await expect(page.locator(".lvl i.on").first()).toBeVisible({ timeout: 5_000 });
+});
