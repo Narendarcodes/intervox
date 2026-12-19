@@ -3,6 +3,7 @@ name = "intervox-agent"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+  "asyncpg>=0.29",
   "livekit-agents>=1.9.6,<2",
   "livekit-plugins-gnani>=1.9.6,<2",
 ]

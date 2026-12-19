@@ -37,6 +37,7 @@ test:
 	cd services/agent && uv run coverage report --include=agent/config.py --fail-under=95
 	cd services/agent && uv run coverage report --include=agent/runner.py --fail-under=95
 	cd services/agent && uv run coverage report --include=agent/planner.py --fail-under=95
+	cd services/agent && uv run coverage report --include=agent/store.py --fail-under=95
 
 # Secret scan over git history (gitleaks 8.30.1, MIT).
 secrets:
