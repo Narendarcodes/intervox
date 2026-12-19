@@ -3,12 +3,15 @@
 import ast
 import pathlib
 
+import harness
+import pytest
 from harness import run
 
 from agent import engine as e
 
 Q = tuple(e.Question(f"q{i}", f"Question {i}?", (f"c{i}",)) for i in range(5))
 PLAN = e.Plan(questions=Q, duration_s=900)
+pytestmark = pytest.mark.usefixtures("harness_mode")
 
 
 def test_1_happy_path():
@@ -16,6 +19,8 @@ def test_1_happy_path():
     assert [s.q_index for s in tr.says("question")] == [0, 1, 2, 3, 4]
     assert tr.says("greeting") and tr.says("goodbye")
     assert tr.finish == "completed" and tr.state.phase == "completed"
+    if harness.MODE == "runner":  # candidate turns reached the store port
+        assert [q for r, q, _ in tr.turns if r == "candidate"] == [0, 1, 2, 3, 4]
 
 
 def test_2_probe_cap():

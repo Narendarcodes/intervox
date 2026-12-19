@@ -9,6 +9,7 @@ from agent import engine as e
 
 Q = tuple(e.Question(f"q{i}", f"Question {i}?", (f"c{i}",)) for i in range(5))
 PLAN = e.Plan(questions=Q, duration_s=900)
+pytestmark = pytest.mark.usefixtures("harness_mode")
 # Harness timeline: greeting 0-2 s, q0 spoken 2-4 s, listening from 4 s, answer at 9 s.
 
 
