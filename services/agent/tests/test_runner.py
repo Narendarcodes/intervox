@@ -186,3 +186,12 @@ async def test_tick_loop_stops():
     await asyncio.sleep(0.03)
     stop.set()
     await task
+
+
+async def test_prompt_attribute_for_the_live_screen():
+    fx = FakeFx()
+    r = mk(fx)
+    await r.handle(e.CandidateJoined())
+    assert "prompt" not in fx.attrs  # the greeting is not a question
+    await r.handle(e.SpeechDone())
+    assert json.loads(fx.attrs["prompt"]) == {"kind": "question", "text": "Tell me about X."}

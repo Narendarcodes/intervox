@@ -87,6 +87,8 @@ class Runner:
         if isinstance(a, e.Say):
             self._speaking = a.text
             await fx.say(a.kind, a.text, a.q_index)
+            if a.kind in ("question", "probe", "repeat"):  # c3 Live question card
+                await fx.set_attrs({"prompt": json.dumps({"kind": a.kind, "text": a.text})})
         elif isinstance(a, e.StopSpeech):
             await fx.stop_speech()
         elif isinstance(a, e.SetAgentState):
