@@ -64,6 +64,7 @@ Text_ = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, ma
 class CriterionIn(BaseModel):
     id: Id
     name: Text_
+    description: str = Field(default="", max_length=500)
     weight: float = Field(gt=0, le=10)
     anchors: list[str] = Field(default_factory=list, max_length=4)  # PRD: 1 to 4 anchors
 

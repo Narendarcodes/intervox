@@ -154,7 +154,13 @@ def test_interviews_list_rows(app) -> None:
 
 CRIT = [
     {"id": "scaling", "name": "Scaling", "weight": 2, "anchors": ["a1", "a2", "a3", "a4"]},
-    {"id": "tradeoffs", "name": "Trade-offs", "weight": 1, "anchors": []},
+    {
+        "id": "tradeoffs",
+        "name": "Trade-offs",
+        "description": "Says what was given up.",
+        "weight": 1,
+        "anchors": [],
+    },
     {"id": "debugging", "name": "Debugging", "weight": 1, "anchors": ["a1"]},
 ]
 QS = [
@@ -194,8 +200,10 @@ def test_create_role_then_list_and_invite(app) -> None:
     assert [q["id"] for q in got["questions"]] == ["q1", "q2"]
     assert got["criteria"][0]["weight"] == 2 and got["created_at"]
     assert "passcode_hash" not in got
+    assert got["criteria"][1]["description"] == "Says what was given up."
     inv = c.post(f"/roles/{rid}/invites", json={"candidate_name": "Asha Rao"})
     assert inv.status_code == 201 and inv.json()["url"].endswith("/i/" + inv.json()["token"])
+    assert inv.json()["expires_at"] > got["created_at"]
 
 
 def test_create_role_cross_origin_rejected(app) -> None:

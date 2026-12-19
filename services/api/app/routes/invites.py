@@ -63,7 +63,7 @@ async def create_invite(role_id: uuid.UUID, body: InviteIn, db: Session) -> dict
     )
     await db.commit()
     origin = os.environ.get("WEB_ORIGIN", "http://localhost:3000").rstrip("/")
-    return {"token": token, "url": f"{origin}/i/{token}"}
+    return {"token": token, "url": f"{origin}/i/{token}", "expires_at": expires}
 
 
 @router.get("/i/{token}")
