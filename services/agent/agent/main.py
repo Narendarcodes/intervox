@@ -77,6 +77,28 @@ async def entrypoint(ctx: agents.JobContext) -> None:
     ctx.room.on("participant_disconnected", lambda _p: spawn(runner.handle(e.Disconnected())))
     ctx.room.on("participant_connected", lambda _p: spawn(runner.handle(e.Reconnected())))
 
+    meter = fx.meter
+
+    def on_user_state(ev):
+        if ev.new_state == "speaking":
+            meter.user_started(fx.clock())
+        elif ev.old_state == "speaking":
+            meter.user_stopped(fx.clock())
+        spawn(fx.flush())
+
+    def on_agent_state(ev):
+        if ev.new_state == "speaking":
+            meter.agent_speaking(fx.clock())
+            spawn(fx.flush())
+
+    def on_metrics(ev):
+        meter.on_metric(ev.metrics)
+        spawn(fx.flush())
+
+    session.on("user_state_changed", on_user_state)
+    session.on("agent_state_changed", on_agent_state)
+    session.on("metrics_collected", on_metrics)
+
     await session.start(InterviewerAgent(runner.on_answer), room=ctx.room)
     await ctx.wait_for_participant()
     await runner.handle(e.Restored() if cp else e.CandidateJoined())

@@ -2,8 +2,10 @@
 planner and store. Kept free of LiveKit imports so it is unit-tested with fakes."""
 
 import asyncio
+import time
 
 from agent import engine as e
+from agent.metrics import TurnMeter
 
 
 def plan_from_row(row: dict) -> e.Plan:
@@ -20,8 +22,10 @@ def plan_from_row(row: dict) -> e.Plan:
 
 
 class SessionFx:
-    def __init__(self, session, participant, store, planner, on_finish):
+    def __init__(self, session, participant, store, planner, on_finish, clock=None):
         self.session, self.participant = session, participant
+        self.clock = clock or (lambda: int(time.monotonic() * 1000))
+        self.meter = TurnMeter()
         self.store, self.planner, self.on_finish = store, planner, on_finish
         self.runner = None  # set after the Runner is built
         self._handle = None
@@ -56,13 +60,23 @@ class SessionFx:
         await self.participant.set_attributes({k: str(v) for k, v in attrs.items()})
 
     async def decide(self, **kw):
-        return await self.planner.decide(**kw)
+        t0 = self.clock()
+        result = await self.planner.decide(**kw)
+        self.meter.decided(self.clock() - t0)
+        return result
 
     async def checkpoint(self, data):
         await self.store.checkpoint(data)
 
     async def append_turn(self, role, q_index, text, interrupted=False):
-        await self.store.append_turn(role, q_index, text, interrupted)
+        tid = await self.store.append_turn(role, q_index, text, interrupted)
+        if role == "candidate" and not interrupted:
+            self.meter.answer(tid, text, self.clock())
+            await self.flush()
+
+    async def flush(self):
+        for row in self.meter.drain():
+            await self.store.write_metrics(row)
 
     async def log_event(self, kind, detail=""):
         await self.store.log_event(kind, detail)

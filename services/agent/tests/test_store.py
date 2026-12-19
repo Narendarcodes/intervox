@@ -109,3 +109,12 @@ async def test_abandoned_is_not_evaluated(store):
 
 async def test_unknown_interview_loads_none(store):
     assert await Store(store.pool, uuid.uuid4()).load() is None
+
+
+async def test_write_metrics_row_once_per_turn(store):
+    tid = await store.append_turn("candidate", 0, "I used Kafka.")
+    row = {"turn_id": tid, "eou_ms": 600, "llm_ttft_ms": 530, "tts_ttfb_ms": 810, "e2e_ms": 1940}
+    await store.write_metrics(row)
+    await store.write_metrics({**row, "e2e_ms": 1})  # a replay never overwrites
+    got = await store.pool.fetchrow("SELECT * FROM turn_metrics WHERE turn_id = $1", tid)
+    assert (got["e2e_ms"], got["eou_ms"], got["words"]) == (1940, 600, None)

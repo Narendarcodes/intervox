@@ -85,6 +85,23 @@ class Store:
             interrupted,
         )
 
+    async def write_metrics(self, row: dict) -> None:
+        cols = (
+            "turn_id",
+            "stt_ms",
+            "llm_ttft_ms",
+            "tts_ttfb_ms",
+            "e2e_ms",
+            "eou_ms",
+            "speech_ms",
+            "words",
+        )
+        await self.pool.execute(
+            f"INSERT INTO turn_metrics ({', '.join(cols)}) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)"
+            " ON CONFLICT (turn_id) DO NOTHING",
+            *(row.get(c) for c in cols),
+        )
+
     async def log_event(self, kind: str, detail: str = "") -> None:
         if kind not in EVENT_KINDS:
             kind, detail = "error", f"{kind}:{detail}" if detail else kind
