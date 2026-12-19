@@ -30,7 +30,9 @@ def test_9_strike_fixed_resumes_same_question_and_clock_excludes_hold():
     st, acts = e.step(PLAN, st, e.IncidentCleared("tab_hidden"), 15000)
     assert st.active_ms == held and st.phase == "asking"
     assert e.HideOverlay() in acts and e.Say("repeat", "Question 0?", 0) in acts
-    tr = run(PLAN, events=[(6000, e.Incident("tab_hidden")), (15000, e.IncidentCleared("tab_hidden"))])
+    tr = run(
+        PLAN, events=[(6000, e.Incident("tab_hidden")), (15000, e.IncidentCleared("tab_hidden"))]
+    )
     assert tr.finish == "completed" and tr.state.strikes == 1
 
 
@@ -63,8 +65,14 @@ def test_12_different_kind_in_hold_counts_same_kind_ignored():
 
 
 def test_13_drop_and_rejoin_keeps_question_without_strike():
-    tr = run(PLAN, events=[(6000, e.Disconnected()), (546_000, e.Incident("tab_hidden")),
-                           (546_000, e.Reconnected())])
+    tr = run(
+        PLAN,
+        events=[
+            (6000, e.Disconnected()),
+            (546_000, e.Incident("tab_hidden")),
+            (546_000, e.Reconnected()),
+        ],
+    )
     assert tr.state.strikes == 0 and tr.finish == "completed"
     wb = tr.says("welcome_back")
     assert len(wb) == 1 and tr.says("repeat")[0].q_index == 0
@@ -92,16 +100,28 @@ def test_16_checkpoint_round_trip_and_rejects_malformed():
     st, _ = e.step(PLAN, st, e.Incident("tab_hidden"), 6000)
     cp = e.to_checkpoint(st)
     assert e.to_checkpoint(e.from_checkpoint(cp)) == cp
-    for bad in ({**cp, "v": 2}, {k: v for k, v in cp.items() if k != "strikes"},
-                {**cp, "hold_left_ms": -1}, {**cp, "phase": "dancing"}):
+    for bad in (
+        {**cp, "v": 2},
+        {k: v for k, v in cp.items() if k != "strikes"},
+        {**cp, "hold_left_ms": -1},
+        {**cp, "phase": "dancing"},
+    ):
         with pytest.raises(ValueError):
             e.from_checkpoint(bad)
 
 
 def test_paused_and_hold_are_total():
     for phase in ("strike_hold", "paused"):
-        for ev in (e.SpeechDone(), e.AnswerEnded(1), e.Decided("next"), e.BargeIn(),
-                   e.Restored(), e.Reconnected(), e.Disconnected(), e.Tick()):
+        for ev in (
+            e.SpeechDone(),
+            e.AnswerEnded(1),
+            e.Decided("next"),
+            e.BargeIn(),
+            e.Restored(),
+            e.Reconnected(),
+            e.Disconnected(),
+            e.Tick(),
+        ):
             st = _listening()
             st.phase = phase
             e.step(PLAN, st, ev, 5000)

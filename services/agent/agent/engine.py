@@ -9,6 +9,7 @@ CLOCKED = {"greeting", "asking", "listening", "deciding"}  # phases whose time c
 ACKS = ("Got it.", "Thanks.", "Okay.", "I see.", "Understood.")
 GREETING = "Hi, I'm Vox. I'll ask a few questions; answer in your own words."
 GOODBYE = "That's all from me. Thank you for your time."
+WELCOME_BACK = "Welcome back. Let's pick up where we left off."
 
 
 @dataclass(frozen=True)
@@ -75,6 +76,28 @@ class EndRequested: ...
 class Tick: ...
 
 
+@dataclass(frozen=True)
+class Incident:
+    kind: str  # tab_hidden | mic_lost | camera_lost
+
+
+@dataclass(frozen=True)
+class IncidentCleared:
+    kind: str
+
+
+@dataclass(frozen=True)
+class Disconnected: ...
+
+
+@dataclass(frozen=True)
+class Reconnected: ...
+
+
+@dataclass(frozen=True)
+class Restored: ...
+
+
 # Actions (output)
 @dataclass(frozen=True)
 class Say:
@@ -105,6 +128,18 @@ class MarkInterrupted: ...
 
 
 @dataclass(frozen=True)
+class ShowStrike:
+    kind: str
+    chance: int
+    of: int
+    seconds_left: int
+
+
+@dataclass(frozen=True)
+class HideOverlay: ...
+
+
+@dataclass(frozen=True)
 class LogEvent:
     kind: str
     detail: str = ""
@@ -131,6 +166,12 @@ class State:
     active_ms: int = 0
     q_active_ms: int = 0
     covered_criteria: list = field(default_factory=list)
+    strikes: int = 0
+    open_incidents: list = field(default_factory=list)
+    held_phase: str | None = None
+    hold_left_ms: int | None = None
+    paused_phase: str | None = None
+    pause_deadline_ms: int | None = None  # time left, not a wall-clock value
     closing_pending: bool = False
     end_reason: str | None = None
     ack_i: int = 0
@@ -151,18 +192,39 @@ def to_checkpoint(st: State) -> dict:
     return {"v": 1, **d}
 
 
+_FIELDS = set(State.__dataclass_fields__) - {"last_ms"}
+_PHASES = ACTIVE | TERMINAL | {"strike_hold", "paused"}
+
+
+def from_checkpoint(d: dict) -> State:
+    if d.get("v") != 1 or set(d) - {"v"} != _FIELDS or d["phase"] not in _PHASES:
+        raise ValueError("bad checkpoint")
+    if any((d[k] or 0) < 0 for k in ("hold_left_ms", "pause_deadline_ms", "active_ms")):
+        raise ValueError("bad checkpoint")
+    return State(**{k: copy.deepcopy(v) for k, v in d.items() if k != "v"})
+
+
 def step(plan: Plan, state: State, event, now_ms: int):
     if state.phase in TERMINAL:
         return state, []
     st, out = copy.deepcopy(state), []
     limit = int(plan.duration_s * 1000 * plan.hard_end_ratio)
-    if st.last_ms is not None and st.phase in CLOCKED:
-        dt = max(0, now_ms - st.last_ms)
+    dt = max(0, now_ms - st.last_ms) if st.last_ms is not None else 0
+    st.last_ms = now_ms
+    if st.phase in CLOCKED:
         st.q_active_ms += dt
         st.active_ms = min(st.active_ms + dt, limit)
-    st.last_ms = now_ms
+    elif st.phase == "strike_hold":
+        st.hold_left_ms = max(0, st.hold_left_ms - dt)
+    elif st.phase == "paused":
+        st.pause_deadline_ms = max(0, st.pause_deadline_ms - dt)
     _handle(plan, st, event, out)
-    if st.phase in CLOCKED and st.active_ms >= limit:
+    if st.phase == "strike_hold" and st.hold_left_ms <= 0:
+        out.append(LogEvent("strike_timeout"))
+        _end(st, out, "ended_integrity")
+    elif st.phase == "paused" and st.pause_deadline_ms <= 0:
+        _end(st, out, "abandoned")
+    elif st.phase in CLOCKED and st.active_ms >= limit:
         out.append(StopSpeech())
         _close(st, out)
     elif st.phase in ("asking", "deciding") and st.active_ms >= plan.duration_s * 1000:
@@ -232,14 +294,66 @@ def _handle(plan, st, ev, out):
     elif isinstance(ev, RepeatRequested) and p in ("asking", "listening"):
         if p == "asking":
             out.append(StopSpeech())
-        st.phase = "asking"
-        out += [Say("repeat", st.last_prompt, st.q_index), SetAgentState("speaking")]
+        _repeat(st, out)
     elif isinstance(ev, EndRequested) and p in ACTIVE - {"closing", "waiting"}:
         st.end_reason = "ended_by_candidate"
         out.append(StopSpeech())
         _close(st, out)
     elif isinstance(ev, Tick) and p == "listening" and st.active_ms >= plan.duration_s * 1000:
         st.closing_pending = True
+    elif isinstance(ev, Incident) and p in ACTIVE - {"waiting", "closing"} | {"strike_hold"}:
+        if ev.kind in st.open_incidents:
+            return
+        st.strikes += 1
+        st.open_incidents.append(ev.kind)
+        out.append(LogEvent(f"strike_{ev.kind}"))
+        if st.strikes >= plan.max_strikes:
+            out.append(StopSpeech())
+            _end(st, out, "ended_integrity")
+        elif p != "strike_hold":
+            st.held_phase, st.hold_left_ms, st.phase = p, plan.strike_window_s * 1000, "strike_hold"
+            out += [StopSpeech(), _strike_card(plan, st, ev.kind), SetAgentState("paused")]
+    elif isinstance(ev, IncidentCleared) and p == "strike_hold" and ev.kind in st.open_incidents:
+        st.open_incidents.remove(ev.kind)
+        if not st.open_incidents:
+            st.held_phase = st.hold_left_ms = None
+            out += [HideOverlay(), LogEvent("strike_fixed")]
+            _repeat(st, out)
+    elif isinstance(ev, Disconnected) and p in ACTIVE - {"waiting", "closing"} | {"strike_hold"}:
+        st.paused_phase, st.phase = p, "paused"
+        st.pause_deadline_ms = plan.rejoin_window_s * 1000
+        out += [LogEvent("disconnect"), SetAgentState("paused")]
+    elif isinstance(ev, Reconnected) and p == "paused":
+        out.append(LogEvent("reconnect"))
+        _resume(plan, st, out, st.paused_phase)
+    elif isinstance(ev, Restored) and p != "waiting":
+        _resume(plan, st, out, st.paused_phase if p == "paused" else p)
+
+
+def _strike_card(plan, st, kind):
+    return ShowStrike(kind, st.strikes, plan.max_strikes, -(-st.hold_left_ms // 1000))
+
+
+def _resume(plan, st, out, phase):
+    st.paused_phase = st.pause_deadline_ms = None
+    if phase == "strike_hold":
+        st.phase = "strike_hold"
+        out += [_strike_card(plan, st, st.open_incidents[0]), SetAgentState("paused")]
+    elif phase == "closing":
+        _close(st, out)
+    else:
+        out.append(Say("welcome_back", WELCOME_BACK, st.q_index))
+        _repeat(st, out)
+
+
+def _repeat(st, out):
+    st.phase = "asking"
+    out += [Say("repeat", st.last_prompt, st.q_index), SetAgentState("speaking")]
+
+
+def _end(st, out, reason):
+    st.phase, st.end_reason = reason, reason
+    out.append(Finish(reason))
 
 
 def _may_probe(plan, st, d):
