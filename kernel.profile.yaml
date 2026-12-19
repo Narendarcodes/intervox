@@ -1,0 +1,32 @@
+# Coding Kernel project profile (kernel/SPEC.md v0.2 @ae2b010)
+project: intervox
+owner: Golla Narendar
+kernel_pin: ae2b010
+stack:
+  web: Next.js (apps/web), pnpm, TypeScript
+  api: FastAPI + SQLAlchemy + Alembic (services/api), uv, Python
+  agent: LiveKit Agents (services/agent), uv, Python
+  db: PostgreSQL 16 native, VPS cluster 16/main :55432
+commands:
+  gate: make check          # lint + typecheck + tests
+  web: cd apps/web && pnpm lint && pnpm typecheck && pnpm build
+  api: cd services/api && uv run ruff check . && uv run pytest -q
+  agent: cd services/agent && uv run ruff check . && uv run pytest -q
+  secret_scan: gitleaks detect --no-banner   # NOT installed yet (iv-ci)
+packs: [security, frontend, backend, testing, performance]
+triggers_c3:   # project additions; kernel triggers still apply
+  - services/api/alembic/**
+  - services/api/app/routes/invites.py
+  - services/api/app/auth*
+  - services/api/app/eval/**
+  - services/agent/agent/prompts.py
+  - services/agent/agent/llm.py
+  - services/agent/agent/engine.py
+  - .github/**
+  - "**/pyproject.toml"
+  - apps/web/package.json
+owner_rules:
+  - No pull request until the owner says so; branch commits only.
+  - No Docker.
+  - Keys only in the VPS env; never in chat, repo or Drive.
+  - The owner merges. Never force-push.

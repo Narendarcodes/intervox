@@ -1,13 +1,13 @@
 [
- {"id": "iv-1", "task": "Repo skeleton: apps/web, services/api, services/agent, Makefile, CI", "done_when": "CI green; make dev runs", "passes": true, "spec": null},
- {"id": "iv-2", "task": "Postgres schema + Alembic 0001 (DESIGN §8)", "done_when": "alembic upgrade head (and downgrade/upgrade) on native PostgreSQL 16 :55432 succeeds", "passes": true, "spec": null, "evidence": "19 Dec 2026: upgrade -> 0001, downgrade base, upgrade -> 0001 on the VPS cluster 16/main"},
- {"id": "iv-2b", "task": "Migration 0002: metrics, strikes, evaluation columns", "done_when": "upgrade/downgrade/upgrade on PG16 in CI and on native PG16 :55432", "passes": false, "spec": "specs/iv-2b-migration-0002.md"},
- {"id": "iv-3", "task": "Deploy prep (Docker, Render blueprint); deploy target decided later", "done_when": "containers build in CI", "passes": false, "spec": null},
- {"id": "iv-4", "task": "Agent voice loop: Gnani via livekit-plugins-gnani, Mistral decide, engine, metrics", "done_when": "2-min real conversation with turn_metrics; barge-in < 300 ms; kill+rejoin keeps q_index; fake-provider harness green", "passes": false, "spec": "specs/iv-4-voice-loop.md"},
- {"id": "iv-5", "task": "Pure interview engine + metrics math + fake-candidate harness", "done_when": "specs/iv-5-engine.md §9", "passes": false, "spec": "specs/iv-5-engine.md"},
- {"id": "iv-6", "task": "Invite, consent, device check, strike detection", "done_when": "join 409 without consent; c1→c2→token on VPS; incidents reach agent", "passes": false, "spec": "specs/iv-6-invite-consent-strikes.md"},
- {"id": "iv-7", "task": "Evaluation worker, verify_quotes, interview_metrics", "done_when": "M4 tests pass; integrity-ended interview evaluated", "passes": false, "spec": "specs/iv-7-evaluation.md"},
- {"id": "iv-8", "task": "Recruiter UI: list, create role, scorecard, ops", "done_when": "full flow on VPS; r1–r4 match approved designs", "passes": false, "spec": "specs/iv-8-recruiter-ui.md"},
- {"id": "iv-9", "task": "/architecture page + README", "done_when": "page renders diagrams + 10k design; README works from clean clone", "passes": false, "spec": "specs/iv-9-architecture-page.md"},
- {"id": "iv-10", "task": "Demo recording and submission", "done_when": "submitted by Sun 20 Dec 2026 20:00 IST", "passes": false, "spec": "specs/iv-10-demo-submit.md"}
+ {"id": "iv-1", "task": "Repo skeleton: apps/web, services/api, services/agent, Makefile, CI", "done_when": "CI green; make dev runs", "passes": true, "spec": null, "tier": "C2"},
+ {"id": "iv-2", "task": "Postgres schema + Alembic 0001 (DESIGN §8)", "done_when": "alembic upgrade head (and downgrade/upgrade) on native PostgreSQL 16 :55432 succeeds", "passes": true, "spec": null, "evidence": "19 Dec 2026: upgrade -> 0001, downgrade base, upgrade -> 0001 on the VPS cluster 16/main", "tier": "C3"},
+ {"id": "iv-2b", "task": "Migration 0002: metrics, strikes, evaluation columns", "done_when": "every AC in specs/iv-2b-migration-0002.md PASSED", "passes": false, "spec": "specs/iv-2b-migration-0002.md", "tier": "C3", "adr": "ADR-002"},
+ {"id": "iv-ci", "task": "CI gate, secret scan, coverage; branch protection on owner's word", "done_when": "every AC in specs/iv-ci-gate.md PASSED", "passes": false, "spec": "specs/iv-ci-gate.md", "tier": "C3", "adr": "ADR-007"},
+ {"id": "iv-4", "task": "Agent voice loop: Gnani via livekit-plugins-gnani, Mistral decide, engine, metrics", "done_when": "every AC in specs/iv-4-voice-loop.md PASSED", "passes": false, "spec": "specs/iv-4-voice-loop.md", "tier": "C3", "adr": "ADR-003"},
+ {"id": "iv-5", "task": "Pure interview engine + metrics math + fake-candidate harness", "done_when": "every AC in specs/iv-5-engine.md PASSED", "passes": false, "spec": "specs/iv-5-engine.md", "tier": "C3", "adr": "ADR-001"},
+ {"id": "iv-6", "task": "Invite, consent, device check, strike detection", "done_when": "every AC in specs/iv-6-invite-consent-strikes.md PASSED", "passes": false, "spec": "specs/iv-6-invite-consent-strikes.md", "tier": "C3", "adr": "ADR-004"},
+ {"id": "iv-7", "task": "Evaluation worker, verify_quotes, interview_metrics", "done_when": "every AC in specs/iv-7-evaluation.md PASSED", "passes": false, "spec": "specs/iv-7-evaluation.md", "tier": "C3", "adr": "ADR-005"},
+ {"id": "iv-8", "task": "Recruiter UI: list, create role, scorecard, ops", "done_when": "every AC in specs/iv-8-recruiter-ui.md PASSED", "passes": false, "spec": "specs/iv-8-recruiter-ui.md", "tier": "C3", "adr": "ADR-006"},
+ {"id": "iv-9", "task": "/architecture page + README", "done_when": "every AC in specs/iv-9-architecture-page.md PASSED", "passes": false, "spec": "specs/iv-9-architecture-page.md", "tier": "C1"},
+ {"id": "iv-10", "task": "Demo recording and submission", "done_when": "every AC in specs/iv-10-demo-submit.md PASSED", "passes": false, "spec": "specs/iv-10-demo-submit.md", "tier": "C0"}
 ]
