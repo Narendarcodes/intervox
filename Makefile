@@ -28,7 +28,10 @@ typecheck:
 
 test:
 	cd services/api && uv run pytest -q
-	cd services/agent && uv run pytest -q
+	cd services/agent && uv run pytest -q --cov=agent --cov-report=
+	# iv-5d: engine + metrics coverage floor, per file (AC-5d)
+	cd services/agent && uv run coverage report --include=agent/engine.py --fail-under=95
+	cd services/agent && uv run coverage report --include=agent/metrics_math.py --fail-under=95
 
 # Secret scan over git history (gitleaks 8.30.1, MIT).
 secrets:
