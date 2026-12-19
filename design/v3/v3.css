@@ -1,0 +1,24 @@
+@import url('https://api.fontshare.com/v2/css?f[]=satoshi@500,700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap');
+:root{--forest:#123D33;--forest-2:#1E5446;--bg:#F3F4F1;--card:#FFFFFF;--line:#DDE0DA;--ink:#14201C;--ink-2:#4A5751;--ink-3:#7C8781;--alert:#B4321F;--alert-bg:#F6E4E0;--tint:#E4EBE7}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.5 'Geist',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.frame{width:1440px;min-height:900px;margin:0 auto}
+.disp{font-family:'Satoshi',sans-serif;font-weight:700;letter-spacing:-.02em}
+.mono{font-family:'Geist Mono',monospace}
+.top{display:flex;justify-content:space-between;align-items:center;height:64px;padding:0 48px;border-bottom:1px solid var(--line)}
+.wm{font-family:'Satoshi';font-weight:700;font-size:18px;color:var(--forest);display:flex;align-items:center;gap:10px}
+.wm i{width:22px;height:22px;border-radius:6px;background:var(--forest);display:inline-block}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.muted{color:var(--ink-2)}.faint{color:var(--ink-3)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 22px;border-radius:10px;font:500 15px 'Geist';border:1px solid transparent;cursor:pointer}
+.btn-p{background:var(--forest);color:#fff}.btn-p[disabled]{background:#B9C3BE;color:#F3F4F1;cursor:not-allowed}
+.btn-s{background:#fff;color:var(--ink);border-color:var(--line)}
+.btn-d{background:#fff;color:var(--alert);border-color:#E6C3BC}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;font:500 13px 'Geist';background:var(--tint);color:var(--forest)}
+.chip.alert{background:var(--alert-bg);color:var(--alert)}
+.lbl{font:500 12px 'Geist Mono';text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3)}
+.steps{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink-3)}
+.steps b{font-weight:500;color:var(--forest)}
+.steps .sep{width:24px;height:1px;background:var(--line)}

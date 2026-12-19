@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1440"><title>Intervox · c2 Device check</title><link rel="stylesheet" href="v3.css"></head><body><div class="frame">
+<div class="top"><div class="wm"><i></i>Intervox</div><div class="steps">1 Consent<span class="sep"></span><b>2 Device check</b><span class="sep"></span>3 Interview</div></div>
+<div style="padding:36px 96px 0"><h1 class="disp" style="font-size:36px">Check your camera and microphone</h1><p class="muted" style="font-size:16px;margin-top:6px">Both must be on to start. Your browser will ask for permission.</p></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:32px;padding:24px 96px 48px">
+ <!-- ready state -->
+ <div class="card" style="padding:20px;display:flex;flex-direction:column;gap:18px">
+  <div style="display:flex;justify-content:space-between;align-items:center"><span class="lbl">State: ready</span><span class="chip"><svg class="ic" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M20 6 9 17l-5-5"/></svg>Both tracks live</span></div>
+  <div style="aspect-ratio:16/8;border-radius:12px;background:linear-gradient(160deg,#2B3A35,#16211D);position:relative;overflow:hidden">
+   <div style="position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);width:150px;height:150px;border-radius:50%;background:#3B4A44"></div>
+   <div style="position:absolute;left:50%;bottom:-60px;transform:translateX(-50%);width:300px;height:160px;border-radius:150px 150px 0 0;background:#3B4A44"></div>
+   <span style="position:absolute;left:12px;bottom:12px;color:#fff;font-size:13px;background:rgba(0,0,0,.4);padding:4px 8px;border-radius:6px">Priya · camera preview</span>
+  </div>
+  <div style="display:grid;grid-template-columns:110px 1fr;gap:12px 16px;align-items:center;font-size:14px">
+   <span class="faint">Camera</span><div class="card" style="height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 12px">FaceTime HD Camera<svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div>
+   <span class="faint">Microphone</span><div class="card" style="height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 12px">MacBook Pro Microphone<svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div>
+   <span class="faint">Level</span><div style="display:flex;gap:4px">
+    <i style="width:14px;height:14px;border-radius:3px;background:var(--forest)"></i><i style="width:14px;height:14px;border-radius:3px;background:var(--forest)"></i><i style="width:14px;height:14px;border-radius:3px;background:var(--forest)"></i><i style="width:14px;height:14px;border-radius:3px;background:var(--forest)"></i><i style="width:14px;height:14px;border-radius:3px;background:var(--forest)"></i><i style="width:14px;height:14px;border-radius:3px;background:var(--forest-2)"></i><i style="width:14px;height:14px;border-radius:3px;background:var(--line)"></i><i style="width:14px;height:14px;border-radius:3px;background:var(--line)"></i><i style="width:14px;height:14px;border-radius:3px;background:var(--line)"></i><i style="width:14px;height:14px;border-radius:3px;background:var(--line)"></i></div>
+   <span class="faint">Read aloud</span><span>"Hi, I'm ready for the interview."</span>
+  </div>
+  <div style="display:flex;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:16px">
+   <button class="btn btn-s" style="height:40px"><svg class="ic" viewBox="0 0 24 24"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6"/></svg>Test speaker</button>
+   <button class="btn btn-p">Start interview<svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
+  </div>
+ </div>
+ <!-- denied state -->
+ <div class="card" style="padding:20px;display:flex;flex-direction:column;gap:18px">
+  <div style="display:flex;justify-content:space-between;align-items:center"><span class="lbl">State: permission denied</span><span class="chip alert"><svg class="ic" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M10.66 6H14a2 2 0 0 1 2 2v2.5l5.25-3.06A.5.5 0 0 1 22 7.87v8.196"/><path d="M16 16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2"/><path d="m2 2 20 20"/></svg>Camera blocked</span></div>
+  <div style="aspect-ratio:16/8;border-radius:12px;background:#E8EAE5;display:grid;place-items:center;border:1px dashed #C9CEC6">
+   <div style="text-align:center;max-width:340px"><svg class="ic" viewBox="0 0 24 24" style="width:32px;height:32px;color:var(--alert)"><path d="M10.66 6H14a2 2 0 0 1 2 2v2.5l5.25-3.06A.5.5 0 0 1 22 7.87v8.196"/><path d="M16 16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2"/><path d="m2 2 20 20"/></svg>
+   <div style="font-weight:500;margin-top:10px">Camera access is blocked</div><p class="muted" style="font-size:14px;margin-top:4px">Click the camera icon in your browser's address bar, choose Allow, then try again.</p></div>
+  </div>
+  <div style="display:grid;grid-template-columns:110px 1fr;gap:12px 16px;align-items:center;font-size:14px">
+   <span class="faint">Camera</span><span style="color:var(--alert);display:flex;gap:8px;align-items:center"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>Not allowed</span>
+   <span class="faint">Microphone</span><span style="color:var(--forest);display:flex;gap:8px;align-items:center"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Live · MacBook Pro Microphone</span>
+  </div>
+  <div style="display:flex;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:16px">
+   <button class="btn btn-s" style="height:40px"><svg class="ic" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M8 16H3v5"/></svg>Try again</button>
+   <button class="btn btn-p" disabled>Start interview<svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
+  </div>
+  <p class="faint" style="font-size:13px">Start stays off until both camera and microphone are live.</p>
+ </div>
+</div></div></body></html>
