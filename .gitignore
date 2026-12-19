@@ -9,3 +9,5 @@ __pycache__/
 .env.local
 .kernel/
 .coverage
+apps/web/test-results/
+apps/web/playwright-report/
