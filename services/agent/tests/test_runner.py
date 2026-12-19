@@ -195,3 +195,70 @@ async def test_prompt_attribute_for_the_live_screen():
     assert "prompt" not in fx.attrs  # the greeting is not a question
     await r.handle(e.SpeechDone())
     assert json.loads(fx.attrs["prompt"]) == {"kind": "question", "text": "Tell me about X."}
+
+
+# iv-4h.3: Gnani sometimes sends one answer as two finals ~1 s apart (live runs 19 Dec).
+def at(fx, times):
+    t = iter(times)
+    return Runner(PLAN, e.start(PLAN), fx, lambda: next(t, 99_999))
+
+
+async def _to_listening(r):
+    await r.handle(e.CandidateJoined())
+    await r.handle(e.SpeechDone())
+    await r.handle(e.SpeechDone())
+
+
+def decides(fx):
+    return [x[1] for x in fx.log if x[0] == "decide"]
+
+
+async def test_late_second_final_merges_into_the_same_answer():
+    fx = FakeFx()
+    r = at(fx, [0, 1, 2, 1000, 1001, 1002, 1003, 1900, 1901, 1902, 1903])
+    await _to_listening(r)
+    await r.on_answer("I built a loan app")
+    await r.drain()
+    assert r.state.q_index == 1  # fake planner moved on to Q2
+    await r.on_answer("and scaled it on Azure")
+    await r.drain()
+    assert decides(fx)[-1] == ("I built a loan app and scaled it on Azure",)
+    assert ("stop",) in fx.log
+    assert r.state.q_index == 1 and r.state.phase == "asking"
+    assert [x for x in fx.log if x[:2] == ("say", "question")][-1][2] == "And Y?"
+
+
+async def test_stale_decision_is_dropped_after_a_merge():
+    gate = asyncio.Event()
+    calls = []
+
+    async def slow(**kw):
+        calls.append(kw["answers"])
+        if len(calls) == 1:
+            await gate.wait()
+        return e.Decided("next")
+
+    fx = FakeFx()
+    fx.decide = slow
+    r = at(fx, [0, 1, 2, 1000, 1001, 1500, 1501, 1502, 1503, 1504])
+    await _to_listening(r)
+    await r.on_answer("part one")
+    await asyncio.sleep(0)
+    await r.on_answer("part two")
+    gate.set()
+    await r.drain()
+    assert calls[-1] == ("part one part two",)
+    assert [x[2] for x in fx.log if x[:2] == ("say", "question")].count("And Y?") == 1
+
+
+async def test_a_final_after_the_window_is_a_new_answer():
+    fx = FakeFx()
+    r = at(fx, [0, 1, 2, 1000, 1001, 1002, 1003, 9000, 9001, 9002, 9003, 9004, 9005])
+    await _to_listening(r)
+    await r.on_answer("answer to q1")
+    await r.drain()
+    await r.handle(e.SpeechDone())  # Q2 finished playing
+    await r.on_answer("answer to q2")
+    await r.drain()
+    assert decides(fx)[-1] == ("answer to q2",)
+    assert ("stop",) not in fx.log

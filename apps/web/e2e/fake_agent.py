@@ -1,7 +1,7 @@
 """Fake agent: joins a LiveKit room, prints a candidate token, then each `incident` packet as one JSON line.
 
 FAKE_AGENT_LIVE=1 (c3 e2e): also sets interviewer attributes, sends one caption, prints `control`
-packets, shows a strike on "repeat" for 2 s and completes on "end"."""
+packets, shows a strike on "repeat" for 5 s and completes on "end"."""
 
 import asyncio
 import json
@@ -36,7 +36,7 @@ async def main() -> None:
         if action == "repeat":
             strike = {"kind": "tab_hidden", "chance": 1, "seconds_left": 10}
             await lp.set_attributes({"strike": json.dumps(strike), "agent_state": "paused"})
-            await asyncio.sleep(2)
+            await asyncio.sleep(5)  # long enough to be seen over LiveKit Cloud under make load
             await lp.set_attributes({"strike": "", "agent_state": "speaking"})
         elif action == "end":
             await lp.set_attributes({"phase": "completed", "agent_state": "goodbye"})

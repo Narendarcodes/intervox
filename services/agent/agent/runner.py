@@ -6,6 +6,7 @@ saved (AC-4.5). A failed checkpoint is logged and the interview keeps going (AGE
 """
 
 import asyncio
+import copy
 import json
 import re
 
@@ -17,6 +18,9 @@ _REPEAT = re.compile(
     re.IGNORECASE,
 )
 INCIDENT_KINDS = {"tab_hidden", "mic_lost", "camera_lost"}
+# Gnani can split one answer into two finals ~1 s apart; a final this soon after the last one
+# continues that answer: state rolls back to before it and the merged text is judged once.
+MERGE_MS = 1500
 
 
 def is_repeat(text: str) -> bool:
@@ -31,6 +35,9 @@ class Runner:
         self._answers: dict[int, str] = {}
         self._seq = 0
         self._speaking: str | None = None
+        self._gen = 0  # bumps on a merge; decisions from an older generation are dropped
+        self._pre: e.State | None = None  # state before the last answer
+        self._last_ms: int | None = None
 
     async def handle(self, event) -> None:
         async with self._lock:
@@ -47,10 +54,20 @@ class Runner:
         if is_repeat(text):
             await self.handle(e.RepeatRequested())
             return
-        self._seq += 1
-        self._answers[self._seq] = text
+        now = self.clock()
+        async with self._lock:
+            merge = self._pre is not None and now - (self._last_ms or 0) <= MERGE_MS
+            if merge:
+                full = f"{self._answers[self._seq]} {text}"
+                self.state, self._gen = copy.deepcopy(self._pre), self._gen + 1
+            else:
+                self._seq, full = self._seq + 1, text
+                self._pre = copy.deepcopy(self.state) if self.state.phase == "listening" else None
+            self._answers[self._seq], self._last_ms = full, now
+        if merge:
+            await self.fx.stop_speech()
         await self.fx.append_turn("candidate", self.state.q_index, text)
-        await self.handle(e.AnswerEnded(self._seq, text, len(text.split())))
+        await self.handle(e.AnswerEnded(self._seq, full, len(full.split())))
 
     async def on_data(self, topic: str, payload: bytes) -> None:
         try:
@@ -103,7 +120,7 @@ class Runner:
         elif isinstance(a, e.LogEvent):
             await fx.log_event(a.kind, a.detail)
         elif isinstance(a, e.CallDecide):
-            self._spawn(self._decide(a))
+            self._spawn(self._decide(a, self._gen))
         elif isinstance(a, e.Finish):
             await fx.finish(a.reason)
 
@@ -112,7 +129,7 @@ class Runner:
         self._tasks.add(t)
         t.add_done_callback(self._tasks.discard)
 
-    async def _decide(self, a: e.CallDecide) -> None:
+    async def _decide(self, a: e.CallDecide, gen: int = 0) -> None:
         q = self.plan.questions[a.q_index]
         answers = tuple(self._answers.get(s, "") for s in a.answer_turn_seqs)
         try:
@@ -126,4 +143,5 @@ class Runner:
             )
         except Exception as exc:  # noqa: BLE001 - any planner error must become DecideFailed
             result = e.DecideFailed(type(exc).__name__)
-        await self.handle(result)
+        if gen == self._gen:
+            await self.handle(result)
