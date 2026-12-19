@@ -1,4 +1,4 @@
-.PHONY: install dev dev-web dev-api dev-agent check lint test typecheck
+.PHONY: install dev dev-web dev-api dev-agent check lint test typecheck secrets gate
 
 install:
 	cd apps/web && pnpm install --frozen-lockfile
@@ -30,4 +30,12 @@ test:
 	cd services/api && uv run pytest -q
 	cd services/agent && uv run pytest -q
 
-check: lint typecheck test
+# Secret scan over git history (gitleaks 8.30.1, MIT).
+secrets:
+	gitleaks git --no-banner --redact .
+
+check: lint typecheck test secrets
+
+# make check + evidence file in .kernel/evidence/ (AC-ci.4)
+gate:
+	scripts/gate.sh
