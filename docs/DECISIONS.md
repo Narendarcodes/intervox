@@ -49,3 +49,7 @@ These supersede DESIGN.md wherever they differ (including PR #4 "Part III", whic
 2. Write `specs/iv-5-engine.md`: pure engine (states, time budgets, probe/next/close, strikes, checkpoint shape) + metrics math, with tests. Owner reviews before code.
 3. Then: iv-2b migration 0002 (turn_metrics columns, interview_metrics, evaluations columns, session_events kinds incl. strike kinds), iv-6 invite/consent/device check/strikes, iv-4 voice loop (needs Gnani + Mistral keys), iv-7 eval, iv-8 recruiter UI, iv-9 architecture page, iv-10 demo.
 - Deadline: submit Sun 20 Dec 2026 20:00 IST.
+
+## Round 10 (19 Dec 2026, 10:07 IST)
+- e2e latency is measured from the candidate's end of speech to the first audio of the real next question (or probe), not the quick ack. Budget 2000 ms (AC-4.7).
+- Specs + ADR-001..007 signed off by the owner (10:04 IST).
