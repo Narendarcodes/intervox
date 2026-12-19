@@ -53,3 +53,8 @@ These supersede DESIGN.md wherever they differ (including PR #4 "Part III", whic
 ## Round 10 (19 Dec 2026, 10:07 IST)
 - e2e latency is measured from the candidate's end of speech to the first audio of the real next question (or probe), not the quick ack. Budget 2000 ms (AC-4.7).
 - Specs + ADR-001..007 signed off by the owner (10:04 IST).
+
+## 2026-12-19 iv-4a dependencies (VERIFIED)
+- livekit-plugins-gnani 1.9.6 (PyPI, uploaded 2026-12-18), Apache-2.0, maintained by Gnani.ai, requires livekit-agents>=1.9.6; OSV query: no advisories. STT (Vachana/Prisma, streaming WS) and TTS (Timbre, rest|websocket) both present.
+- livekit-agents bumped 1.9.5 -> 1.9.6 (OSV: none).
+- Mistral: POST https://api.mistral.ai/v1/chat/completions, model mistral-small-latest, response_format {"type":"json_object"} (docs.mistral.ai). Called with aiohttp (already a livekit-agents dep); no new client library.

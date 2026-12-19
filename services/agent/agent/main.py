@@ -2,14 +2,17 @@
 
 from livekit import agents
 
+from agent.config import load
+
 
 async def entrypoint(ctx: agents.JobContext) -> None:
-    # iv-4 wires Gnani STT/TTS + LLM; iv-5 adds the InterviewEngine.
+    # iv-4b wires the runner, Gnani STT/TTS and the planner.
     await ctx.connect()
 
 
 def main() -> None:
-    agents.cli.run_app(agents.WorkerOptions(entrypoint_fnc=entrypoint))
+    cfg = load()  # fails fast, names only, before the worker registers
+    agents.cli.run_app(agents.WorkerOptions(entrypoint_fnc=entrypoint, agent_name=cfg.agent_name))
 
 
 if __name__ == "__main__":
