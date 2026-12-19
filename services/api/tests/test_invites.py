@@ -70,7 +70,8 @@ def ctx():
 
     fake = FakeDispatcher()
     app.dependency_overrides[get_dispatcher] = lambda: fake
-    with TestClient(app) as client:
+    with TestClient(app, base_url="https://testserver") as client:
+        assert client.post("/auth/session", json={"passcode": PASS}).status_code == 204
         from tests.test_migrations import q
 
         role = uuid.uuid4()
@@ -88,19 +89,17 @@ def _invite(client, role, name="Asha Rao"):
     r = client.post(
         f"/roles/{role}/invites",
         json={"candidate_name": name, "candidate_email": "asha@example.com"},
-        headers={"X-Recruiter-Passcode": PASS},
     )
     assert r.status_code == 201, r.text
     return r.json()["token"]
 
 
-def test_invite_needs_recruiter_passcode(ctx) -> None:  # AC-6.3
+def test_invite_needs_recruiter_session(ctx) -> None:  # AC-6.3, now via ADR-006 session
     client, role, _ = ctx
     body = {"candidate_name": "x"}
-    assert client.post(f"/roles/{role}/invites", json=body).status_code == 401
-    bad = {"X-Recruiter-Passcode": "wrong"}
-    assert client.post(f"/roles/{role}/invites", json=body, headers=bad).status_code == 401
-    ok = client.post(f"/roles/{role}/invites", json=body, headers={"X-Recruiter-Passcode": PASS})
+    anon = TestClient(client.app, base_url="https://testserver")
+    assert anon.post(f"/roles/{role}/invites", json=body).status_code == 401
+    ok = client.post(f"/roles/{role}/invites", json=body)
     assert ok.status_code == 201 and ok.json()["url"].endswith(ok.json()["token"])
 
 

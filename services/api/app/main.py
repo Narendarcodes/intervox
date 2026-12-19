@@ -1,9 +1,12 @@
 from fastapi import FastAPI
 
-from app.routes import invites
+from app import auth
+from app.routes import invites, recruiter
 
 app = FastAPI(title="Intervox API")
+app.include_router(auth.router)
 app.include_router(invites.router)
+app.include_router(recruiter.router)
 
 
 @app.get("/healthz")
