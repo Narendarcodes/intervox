@@ -6,6 +6,7 @@ dependencies = [
   "asyncpg>=0.29",
   "livekit-agents>=1.9.6,<2",
   "livekit-plugins-gnani>=1.9.6,<2",
+  "livekit-plugins-silero~=1.9.6",
 ]
 
 [dependency-groups]

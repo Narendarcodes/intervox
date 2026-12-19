@@ -11,7 +11,7 @@ import time
 import asyncpg
 from livekit import agents
 from livekit.agents import Agent, AgentSession, StopResponse
-from livekit.plugins import gnani
+from livekit.plugins import gnani, silero
 
 from agent import engine as e
 from agent.config import load
@@ -57,6 +57,10 @@ async def entrypoint(ctx: agents.JobContext) -> None:
     session = AgentSession(
         stt=gnani.STT(language="en-IN", api_key=cfg.gnani_api_key),
         tts=gnani.TTS(api_key=cfg.gnani_api_key, language="en-IN", synthesize_method="websocket"),
+        vad=ctx.proc.userdata["vad"],
+        # barge-in (AC-4.2, < 300 ms): VAD-driven, 0.05 s of speech instead of the 0.5 s default;
+        # a cough with no words resumes the question (false-interruption guard)
+        turn_handling={"interruption": {"mode": "vad", "min_duration": 0.05}},
     )
     stop = asyncio.Event()
 
@@ -108,11 +112,17 @@ async def entrypoint(ctx: agents.JobContext) -> None:
     ctx.shutdown(reason="interview finished")
 
 
+def prewarm(proc: agents.JobProcess) -> None:
+    proc.userdata["vad"] = silero.VAD.load()  # model loads once per process, not per interview
+
+
 def main() -> None:
     cfg = load()  # fails fast, names only, before the worker registers
     # :8081 (the SDK default) is taken on the VPS by another service
     port = int(os.environ.get("AGENT_HTTP_PORT", "8091"))
-    opts = agents.WorkerOptions(entrypoint_fnc=entrypoint, agent_name=cfg.agent_name, port=port)
+    opts = agents.WorkerOptions(
+        entrypoint_fnc=entrypoint, prewarm_fnc=prewarm, agent_name=cfg.agent_name, port=port
+    )
     agents.cli.run_app(opts)
 
 

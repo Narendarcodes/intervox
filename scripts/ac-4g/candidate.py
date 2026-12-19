@@ -52,7 +52,7 @@ class Cand:
         self.room.on("track_subscribed", self._track)
         self.room.on("participant_connected", self._joined)
         self.room.on("participant_disconnected", lambda p: log("left", who=p.identity))
-        await self.room.connect("ws://127.0.0.1:7880", token)
+        await self.room.connect(os.environ["LIVEKIT_URL"], token)
         self.src = rtc.AudioSource(SR, 1, queue_size_ms=40)
         tr = rtc.LocalAudioTrack.create_audio_track("mic", self.src)
         opts = rtc.TrackPublishOptions(source=rtc.TrackSource.SOURCE_MICROPHONE)
@@ -197,7 +197,7 @@ async def main():
             continue
         prompt = json.loads(c.attrs.get("prompt") or "{}")
         kind, text = prompt.get("kind"), prompt.get("text", "")
-        if kind in ("question", "probe") and len(tries) < 6 and barged.get(text, 0) < 2:
+        if kind in ("question", "probe") and len(tries) < 8 and barged.get(text, 0) < 3:
             barged[text] = barged.get(text, 0) + 1
             await barge(c, tries)
             continue  # "repeat" makes the agent ask the same prompt again
