@@ -1,5 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet"><link href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700&display=swap" rel="stylesheet"><link rel="stylesheet" href="candidate.css"><title>Intervox · c4 Ended (design v3)</title></head><body>
-<nav class="switch"><a data-k="completed">Completed</a><a data-k="early">Ended early</a><a data-k="integrity">Integrity</a><a data-k="abandoned">Abandoned</a></nav>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet"><link href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700&display=swap" rel="stylesheet"><link rel="stylesheet" href="candidate.css"><title>Intervox · c4 Ended (design v3)</title></head><body data-states="completed early integrity abandoned">
 <header class="top"><div class="left"><div class="brand">intervox</div><div class="role"><b>Backend Engineer</b><span>Acme Payments</span></div></div></header>
 <main class="wrap" style="padding-top:56px"><div class="card" style="width:560px;padding:36px">
  <span data-s="completed early" style="width:52px;height:52px;border-radius:50%;background:var(--forest);color:#fff;display:inline-flex;align-items:center;justify-content:center"><svg class="i" viewBox="0 0 24 24" style="width:22px;height:22px"><path d="M20 6 9 17l-5-5"/></svg></span>
@@ -9,21 +8,21 @@
  <h1 style="margin-top:20px" data-s="early">You ended the interview</h1>
  <h1 style="margin-top:20px" data-s="integrity">Interview ended</h1>
  <h1 style="margin-top:20px" data-s="abandoned">This interview has closed</h1>
- <p class="body" style="margin-top:10px" data-s="completed">You answered all 5 questions. Your answers are saved.</p>
- <p class="body" style="margin-top:10px" data-s="early">You answered 3 of 5 questions. Those answers are saved and will be reviewed.</p>
- <p class="body" style="margin-top:10px" data-s="integrity">It stopped after the third integrity pause. Your answers up to that point are saved and will still be reviewed.</p>
- <p class="body" style="margin-top:10px" data-s="abandoned">You left and didn't rejoin within 10 minutes. Answers given before you left are saved.</p>
- <div data-s="integrity" style="margin-top:18px;display:flex;align-items:center;gap:12px"><div class="chance"><b class="used"></b><b class="used"></b><b class="used"></b></div><span class="meta" style="font-size:13px">3 of 3 chances used</span></div>
+ <p class="body" style="margin-top:10px" data-s="completed">You answered all 5 questions. Your interview has been sent to Acme Payments.</p>
+ <p class="body" style="margin-top:10px" data-s="early">You answered 3 of 5 questions. We've sent those answers to Acme Payments.</p>
+ <p class="body" style="margin-top:10px" data-s="integrity">The interview was paused three times, so it ended early. Your answers so far have still been sent to Acme Payments.</p>
+ <p class="body" style="margin-top:10px" data-s="abandoned">You left and didn't rejoin within 10 minutes. Your answers before you left have been sent to Acme Payments.</p>
+ <div data-s="integrity" style="margin-top:18px;display:flex;align-items:center;gap:12px"><div class="chance"><b class="used"></b><b class="used"></b><b class="used"></b></div><span class="meta" style="font-size:13px">3 of 3 pauses used</span></div>
  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;margin-top:24px">
-  <div style="background:#fff;padding:14px 16px"><div class="meta">Questions</div><div class="mono" style="font-size:20px;margin-top:4px"><span data-s="completed">5 / 5</span><span data-s="early">3 / 5</span><span data-s="integrity">2 / 5</span><span data-s="abandoned">1 / 5</span></div></div>
-  <div style="background:#fff;padding:14px 16px"><div class="meta">Time</div><div class="mono" style="font-size:20px;margin-top:4px"><span data-s="completed">14:12</span><span data-s="early">08:40</span><span data-s="integrity">06:05</span><span data-s="abandoned">03:22</span></div></div>
-  <div style="background:#fff;padding:14px 16px"><div class="meta">Ended</div><div class="mono" style="font-size:20px;margin-top:4px">11:42</div></div>
+  <div style="background:#fff;padding:14px 16px"><div class="meta">Questions answered</div><div class="mono" style="font-size:20px;margin-top:4px"><span data-s="completed">5 / 5</span><span data-s="early">3 / 5</span><span data-s="integrity">2 / 5</span><span data-s="abandoned">1 / 5</span></div></div>
+  <div style="background:#fff;padding:14px 16px"><div class="meta">Duration</div><div class="mono" style="font-size:20px;margin-top:4px"><span data-s="completed">14:12</span><span data-s="early">08:40</span><span data-s="integrity">06:05</span><span data-s="abandoned">03:22</span></div></div>
+  <div style="background:#fff;padding:14px 16px"><div class="meta">Date</div><div class="mono" style="font-size:20px;margin-top:4px">19 Dec</div></div>
  </div>
  <div class="hr" style="margin:26px 0 20px"></div>
  <div style="font-size:14px;font-weight:600;margin-bottom:12px">What happens next</div>
  <div style="display:flex;flex-direction:column;gap:12px;font-size:14px;line-height:20px;color:var(--ink-2)">
-  <div class="rule"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span><span>A recruiter at Acme Payments reviews your answers. The AI doesn't decide.</span></div>
-  <div class="rule"><span class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></span><span>They'll email you with the outcome.</span></div>
+  <div class="rule"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span><span>A recruiter at Acme Payments reviews your interview and makes the decision.</span></div>
+  <div class="rule"><span class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></span><span>You'll hear back from them by email.</span></div>
  </div>
- <p class="meta" style="font-size:13px;margin-top:22px">You can close this tab. Video and audio were never recorded.</p>
+ <p class="meta" style="font-size:13px;margin-top:22px">You can close this tab now. Your video and voice were never recorded.</p>
 </div></main><script src="states.js"></script></body></html>
