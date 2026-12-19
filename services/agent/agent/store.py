@@ -35,7 +35,8 @@ def dsn(database_url: str) -> str:
 
 
 def room_interview_id(room_name: str) -> uuid.UUID | None:
-    if not room_name.startswith("iv_"):
+    """The API names rooms iv-<interview id> (routes/invites.py join)."""
+    if not room_name.startswith("iv-"):
         return None
     try:
         return uuid.UUID(room_name[3:])

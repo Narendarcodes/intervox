@@ -17,8 +17,8 @@ API = pathlib.Path(__file__).resolve().parents[2] / "api"
 
 def test_room_name_parsing():
     u = uuid.uuid4()
-    assert room_interview_id(f"iv_{u}") == u
-    assert room_interview_id("iv_nope") is None
+    assert room_interview_id(f"iv-{u}") == u
+    assert room_interview_id("iv-nope") is None
     assert room_interview_id(str(u)) is None
 
 
