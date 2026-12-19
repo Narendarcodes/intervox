@@ -148,3 +148,139 @@ def test_interviews_list_rows(app) -> None:
     assert (
         frow["status"] == "invited" and frow["invite_expires_at"] and frow["weighted_score"] is None
     )
+
+
+# --- iv-8b: roles (create, list) and the interview detail -------------------------------
+
+CRIT = [
+    {"id": "scaling", "name": "Scaling", "weight": 2, "anchors": ["a1", "a2", "a3", "a4"]},
+    {"id": "tradeoffs", "name": "Trade-offs", "weight": 1, "anchors": []},
+    {"id": "debugging", "name": "Debugging", "weight": 1, "anchors": ["a1"]},
+]
+QS = [
+    {
+        "id": "q1",
+        "text": "How did you scale it?",
+        "criteria": ["scaling", "tradeoffs"],
+        "weight": 2,
+    },
+    {"id": "q2", "text": "Debug a slow query.", "criteria": ["debugging"], "weight": 1},
+]
+ROLE = {"title": "Backend Engineer", "jd": "Build APIs.", "criteria": CRIT, "questions": QS,
+        "duration_s": 900}  # fmt: skip
+
+
+def _signed(app, ip: str) -> TestClient:
+    c = _client(app, ip)
+    assert _login(c).status_code == 204
+    return c
+
+
+def test_roles_need_session(app) -> None:
+    c = _client(app, "10.0.1.1")
+    assert c.get("/roles").status_code == 401
+    assert c.post("/roles", json=ROLE).status_code == 401
+    assert c.get(f"/interviews/{uuid.uuid4()}").status_code == 401
+
+
+def test_create_role_then_list_and_invite(app) -> None:
+    c = _signed(app, "10.0.1.2")
+    r = c.post("/roles", json=ROLE, headers={"Origin": ORIGIN})
+    assert r.status_code == 201, r.text
+    rid = r.json()["id"]
+    roles = {x["id"]: x for x in c.get("/roles").json()["roles"]}
+    got = roles[rid]
+    assert got["title"] == "Backend Engineer" and got["duration_s"] == 900
+    assert [q["id"] for q in got["questions"]] == ["q1", "q2"]
+    assert got["criteria"][0]["weight"] == 2 and got["created_at"]
+    assert "passcode_hash" not in got
+    inv = c.post(f"/roles/{rid}/invites", json={"candidate_name": "Asha Rao"})
+    assert inv.status_code == 201 and inv.json()["url"].endswith("/i/" + inv.json()["token"])
+
+
+def test_create_role_cross_origin_rejected(app) -> None:
+    c = _signed(app, "10.0.1.3")
+    assert (
+        c.post("/roles", json=ROLE, headers={"Origin": "https://evil.example"}).status_code == 403
+    )
+
+
+@pytest.mark.parametrize(
+    "patch",
+    [
+        {"title": " "},
+        {"criteria": CRIT[:2]},  # PRD: 3 to 5 criteria
+        {"criteria": CRIT + CRIT[:1] * 3},
+        {"criteria": [*CRIT[:2], {**CRIT[2], "weight": 0}]},
+        {"criteria": [*CRIT[:2], {**CRIT[2], "anchors": ["a"] * 5}]},
+        {"criteria": [*CRIT[:2], {**CRIT[2], "id": "scaling"}]},  # duplicate id
+        {"questions": []},
+        {"questions": [{**QS[0], "criteria": ["nope"]}]},  # unknown criterion
+        {"questions": [QS[0], {**QS[1], "id": "q1"}]},  # duplicate id
+        {"questions": [{**QS[0], "text": ""}]},
+        {"duration_s": 60},
+        {"duration_s": 7200},
+    ],
+)
+def test_create_role_validation(app, patch) -> None:
+    c = _signed(app, f"10.0.2.{abs(hash(str(patch))) % 250}")
+    assert c.post("/roles", json={**ROLE, **patch}).status_code == 422
+
+
+def test_interview_detail(app) -> None:
+    from tests.test_migrations import q
+
+    c = _signed(app, "10.0.1.4")
+    rid = c.post("/roles", json=ROLE).json()["id"]
+    tok = c.post(f"/roles/{rid}/invites", json={"candidate_name": "Ravi K"}).json()["token"]
+    iv = q("select id from interviews where invite_token = :t", {"t": tok})[0][0]
+    q(
+        "update interviews set status='completed', started_at=now() - interval '10 min', "
+        "ended_at=now(), end_reason='ended_integrity', resume_text='secret cv' where id = :i",
+        {"i": iv},
+        commit=True,
+    )
+    for seq, who, text in [(2, "candidate", "I sharded it."), (1, "agent", "How did you scale?")]:
+        q(
+            "insert into turns (interview_id, seq, speaker, text, q_index, interrupted) "
+            "values (:i, :s, :w, :t, 0, :x)",
+            {"i": iv, "s": seq, "w": who, "t": text, "x": seq == 2},
+            commit=True,
+        )
+    tid = q("select id from turns where interview_id = :i and seq = 2", {"i": iv})[0][0]
+    q(
+        "insert into turn_metrics (turn_id, e2e_ms, stt_ms, llm_ttft_ms, tts_ttfb_ms) "
+        "values (:t, 950, 200, 400, 300)",
+        {"t": tid},
+        commit=True,
+    )
+    for kind in ("strike_tab_hidden", "strike_fixed", "reconnect"):
+        q(
+            "insert into session_events (interview_id, kind, detail) values (:i, :k, '{\"n\": 1}')",
+            {"i": iv, "k": kind},
+            commit=True,
+        )
+    d = c.get(f"/interviews/{iv}").json()
+    assert d["interview"]["candidate_name"] == "Ravi K"
+    assert d["interview"]["status"] == "completed"
+    assert d["interview"]["end_reason"] == "ended_integrity"
+    assert d["interview"]["role_title"] == "Backend Engineer"
+    assert d["interview"]["duration_s"] == pytest.approx(600, abs=5)
+    assert [t["seq"] for t in d["turns"]] == [1, 2]
+    assert d["turns"][1]["interrupted"] is True and d["turns"][1]["text"] == "I sharded it."
+    assert d["turns"][1]["metrics"]["e2e_ms"] == 950 and d["turns"][0]["metrics"] is None
+    assert [e["kind"] for e in d["session_events"]] == [
+        "strike_tab_hidden",
+        "strike_fixed",
+        "reconnect",
+    ]
+    assert d["strikes"] == 1
+    assert d["evaluation"] is None
+    flat = str(d)
+    assert "secret cv" not in flat and tok not in flat
+
+
+def test_interview_detail_404(app) -> None:
+    c = _signed(app, "10.0.1.5")
+    assert c.get(f"/interviews/{uuid.uuid4()}").status_code == 404
+    assert c.get("/interviews/not-a-uuid").status_code == 422

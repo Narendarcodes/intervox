@@ -1,14 +1,16 @@
-"""Recruiter reads (iv-8a): the interviews list. Every route needs the ADR-006 session."""
+"""Recruiter routes (iv-8a, iv-8b): interviews list and detail, roles. Every route needs the ADR-006 session."""
 
+import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import require_recruiter
 from app.db import get_session
-from app.models.tables import Evaluation, Interview, Role
+from app.models.tables import Evaluation, Interview, Role, SessionEvent, Turn, TurnMetrics
 
 router = APIRouter(dependencies=[Depends(require_recruiter)])
 Session = Annotated[AsyncSession, Depends(get_session)]
@@ -51,3 +53,153 @@ async def list_interviews(db: Session) -> dict[str, list[dict]]:
             }
         )
     return {"interviews": rows}
+
+
+# --- iv-8b: roles and the interview detail ---------------------------------------------
+
+Id = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
+Text_ = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20000)]
+
+
+class CriterionIn(BaseModel):
+    id: Id
+    name: Text_
+    weight: float = Field(gt=0, le=10)
+    anchors: list[str] = Field(default_factory=list, max_length=4)  # PRD: 1 to 4 anchors
+
+
+class QuestionIn(BaseModel):
+    id: Id
+    text: Text_
+    criteria: list[str] = Field(default_factory=list)
+    weight: float = Field(default=1.0, gt=0, le=10)
+
+
+class RoleIn(BaseModel):
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    jd: Text_
+    criteria: list[CriterionIn] = Field(min_length=3, max_length=5)  # PRD: 3 to 5 criteria
+    questions: list[QuestionIn] = Field(min_length=1, max_length=20)
+    duration_s: int = Field(ge=300, le=3600)
+
+    @model_validator(mode="after")
+    def _ids(self) -> "RoleIn":
+        crit = [c.id for c in self.criteria]
+        if len(set(crit)) != len(crit):
+            raise ValueError("Criteria need distinct ids.")
+        qids = [q.id for q in self.questions]
+        if len(set(qids)) != len(qids):
+            raise ValueError("Questions need distinct ids.")
+        for q in self.questions:
+            if not set(q.criteria) <= set(crit):
+                raise ValueError(f"Question {q.id} names an unknown criterion.")
+        return self
+
+
+def _role(r: Role) -> dict:
+    return {
+        "id": str(r.id),
+        "title": r.title,
+        "jd": r.jd,
+        "criteria": r.criteria,
+        "questions": r.questions,
+        "duration_s": r.duration_s,
+        "created_at": _iso(r.created_at),
+    }
+
+
+@router.post("/roles", status_code=201)
+async def create_role(body: RoleIn, db: Session) -> dict:
+    role = Role(**body.model_dump())
+    db.add(role)
+    await db.commit()
+    await db.refresh(role)
+    return _role(role)
+
+
+@router.get("/roles")
+async def list_roles(db: Session) -> dict[str, list[dict]]:
+    roles = (await db.execute(select(Role).order_by(Role.created_at.desc()))).scalars()
+    return {"roles": [_role(r) for r in roles]}
+
+
+@router.get("/interviews/{interview_id}")
+async def interview_detail(interview_id: uuid.UUID, db: Session) -> dict:
+    row = (
+        await db.execute(
+            select(Interview, Role, Evaluation)
+            .join(Role)
+            .outerjoin(Evaluation, Evaluation.interview_id == Interview.id)
+            .where(Interview.id == interview_id)
+        )
+    ).first()
+    if row is None:
+        raise HTTPException(404, "Interview not found.")
+    iv, role, ev = row
+    turns = (
+        await db.execute(
+            select(Turn, TurnMetrics)
+            .outerjoin(TurnMetrics, TurnMetrics.turn_id == Turn.id)
+            .where(Turn.interview_id == iv.id)
+            .order_by(Turn.seq)
+        )
+    ).all()
+    events = (
+        (
+            await db.execute(
+                select(SessionEvent)
+                .where(SessionEvent.interview_id == iv.id)
+                .order_by(SessionEvent.at, SessionEvent.id)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    dur = (iv.ended_at - iv.started_at).total_seconds() if iv.started_at and iv.ended_at else None
+    return {
+        "interview": {
+            "id": str(iv.id),
+            "candidate_name": iv.candidate_name,
+            "candidate_email": iv.candidate_email,
+            "status": iv.status,
+            "end_reason": iv.end_reason,
+            "started_at": _iso(iv.started_at),
+            "ended_at": _iso(iv.ended_at),
+            "duration_s": dur,
+            "role_id": str(role.id),
+            "role_title": role.title,
+            "planned_s": role.duration_s,
+            "criteria": role.criteria,
+        },
+        "turns": [
+            {
+                "seq": t.seq,
+                "speaker": t.speaker,
+                "text": t.text,
+                "q_index": t.q_index,
+                "interrupted": t.interrupted,
+                "started_at": _iso(t.started_at),
+                "ended_at": _iso(t.ended_at),
+                "metrics": {k: getattr(m, k) for k in METRIC_KEYS} if m else None,
+            }
+            for t, m in turns
+        ],
+        "session_events": [{"kind": e.kind, "at": _iso(e.at), "detail": e.detail} for e in events],
+        "strikes": sum(e.kind.startswith("strike_") and e.kind not in NOT_STRIKES for e in events),
+        "evaluation": None
+        if ev is None
+        else {
+            "weighted_score": ev.weighted_score,
+            "assessed_count": ev.assessed_count,
+            "scores": ev.scores,
+            "summary": ev.summary,
+            "decision": ev.decision,
+        },
+    }
+
+
+METRIC_KEYS = (
+    "stt_ms", "llm_ttft_ms", "tts_ttfb_ms", "e2e_ms", "eou_ms", "speech_ms", "words",
+    "stt_confidence",
+)  # fmt: skip
+NOT_STRIKES = {"strike_fixed", "strike_timeout"}
