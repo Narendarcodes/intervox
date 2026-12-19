@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { chipFor, clock, control, isInterviewerCaption, parsePrompt, parseStrike, tileFor } from "./live";
+import { chipFor, clock, control, parsePrompt, parseStrike, tileFor } from "./live";
 
 describe("c3 live helpers", () => {
   it("parses the strike attribute and rejects junk", () => {
@@ -35,13 +35,5 @@ describe("c3 live helpers", () => {
     expect(new TextDecoder().decode(control("end"))).toBe('{"action":"end"}');
     expect(clock(125.7)).toBe("02:05");
     expect(clock(-3)).toBe("00:00");
-  });
-
-  it("keeps captions to the interviewer", () => {
-    const local = { identity: "cand", trackSids: ["TR_mic"] };
-    expect(isInterviewerCaption("agent", { "lk.transcribed_track_id": "TR_tts" }, local)).toBe(true);
-    expect(isInterviewerCaption("cand", {}, local)).toBe(false);
-    expect(isInterviewerCaption("agent", { "lk.transcribed_track_id": "TR_mic" }, local)).toBe(false);
-    expect(isInterviewerCaption("agent", {}, local)).toBe(true);
   });
 });

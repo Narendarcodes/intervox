@@ -12,7 +12,6 @@ import {
   clock,
   control,
   ENDED,
-  isInterviewerCaption,
   MAX_STRIKES,
   parsePrompt,
   parseStrike,
@@ -22,7 +21,6 @@ import {
 } from "@/lib/live";
 import { publishIncident, watchStrikes, type StrikeKind } from "@/lib/strikes";
 
-type Line = { id: string; at: number; text: string };
 const REJOIN_S = 600;
 const isAgent = (p: Participant) => p.isAgent || p.identity.startsWith("agent");
 
@@ -31,9 +29,7 @@ export default function LivePage({ params }: { params: Promise<{ token: string }
   const router = useRouter();
   const [invite, setInvite] = useState<Invite | null>(null);
   const [attrs, setAttrs] = useState<Record<string, string>>({});
-  const [lines, setLines] = useState<Line[]>([]);
   const [lost, setLost] = useState<Record<StrikeKind, boolean>>({ tab_hidden: false, mic_lost: false, camera_lost: false });
-  const [captions, setCaptions] = useState(true);
   const [dropped, setDropped] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [now, setNow] = useState(() => Date.now());
@@ -41,7 +37,6 @@ export default function LivePage({ params }: { params: Promise<{ token: string }
   const [strikeAt, setStrikeAt] = useState(0);
   const room = useRef<Room | null>(null);
   const self = useRef<HTMLVideoElement>(null);
-  const feed = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     getInvite(token).then(setInvite).catch(() => undefined);
@@ -68,20 +63,6 @@ export default function LivePage({ params }: { params: Promise<{ token: string }
       .on(RoomEvent.Reconnecting, () => setDropped(Date.now()))
       .on(RoomEvent.Reconnected, () => setDropped(null))
       .on(RoomEvent.Disconnected, () => !cancelled && setDropped((d) => d ?? Date.now()));
-    r.registerTextStreamHandler("lk.transcription", async (reader, info) => {
-      const lp = r.localParticipant;
-      const local = { identity: lp.identity, trackSids: [...lp.trackPublications.keys()] };
-      const a = reader.info.attributes ?? {};
-      if (!isInterviewerCaption(info.identity, a, local)) return;
-      const id = a["lk.segment_id"] ?? reader.info.id;
-      const at = Date.now();
-      for await (const chunk of reader)
-        setLines((ls) => {
-          const i = ls.findIndex((l) => l.id === id);
-          if (i < 0) return [...ls, { id, at, text: chunk }];
-          return ls.map((l, k) => (k === i ? { ...l, text: l.text + chunk } : l));
-        });
-    });
     (async () => {
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
@@ -112,9 +93,6 @@ export default function LivePage({ params }: { params: Promise<{ token: string }
   }, [token, router]);
 
   useEffect(() => setStrikeAt(Date.now()), [attrs.strike]);
-  useEffect(() => {
-    if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
-  }, [lines]);
 
   const say = (action: "repeat" | "end") =>
     void room.current?.localParticipant.publishData(control(action), { topic: "control", reliable: true });
@@ -172,10 +150,6 @@ export default function LivePage({ params }: { params: Promise<{ token: string }
               <div className="ic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" /></svg></div>
               <span>{lost.mic_lost ? "Mic lost" : "Mic"}</span>
             </div>
-            <button className={captions ? "ctl on" : "ctl"} onClick={() => setCaptions((c) => !c)}>
-              <div className="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M10 10.2a2.2 2.2 0 1 0 0 3.6M16.5 10.2a2.2 2.2 0 1 0 0 3.6" /></svg></div>
-              <span>Captions</span>
-            </button>
             <button className="ctl" onClick={() => say("repeat")}>
               <div className="ic"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7" /><path d="M4 4v4.5h4.5" /></svg></div>
               <span>Repeat question</span>
@@ -190,17 +164,6 @@ export default function LivePage({ params }: { params: Promise<{ token: string }
               {invite && <span className="mono">{clock(invite.duration_s - elapsed)} left</span>}
             </div>
             <div className="qtext">{prompt?.text ?? "Vox will ask the first question in a moment."}</div>
-          </div>
-          <div className={captions ? "panel" : "panel off"}>
-            <h3>Captions <span>Vox only</span></h3>
-            <div className="feed" ref={feed}>
-              {lines.map((l, i) => (
-                <div key={l.id} className={i === lines.length - 1 ? "line now" : "line"}>
-                  <small>{clock((l.at - started) / 1000)}</small>
-                  {i === lines.length - 1 ? <p>{l.text}</p> : l.text}
-                </div>
-              ))}
-            </div>
           </div>
         </aside>
       </div>

@@ -31,7 +31,9 @@ test("c3: agent state, captions, strike sheet, repeat and end over LiveKit", asy
     await page.goto("/i/tok/live");
     await expect(page.getByText("Follow-up").first()).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText("Where would that state live with ten servers?").first()).toBeVisible();
-    await expect(page.getByText("Hi Asha, I'm Vox.").first()).toBeVisible();
+    await page.waitForTimeout(3000); // the fake agent sends a caption 1.5 s after join
+    await expect(page.getByText("Hi Asha, I'm Vox.")).toHaveCount(0); // round 10: no captions
+    await expect(page.getByRole("button", { name: "Captions" })).toHaveCount(0);
     await expect(page.getByText(/of 5|questions/)).toHaveCount(0);
     mkdirSync(SHOTS, { recursive: true });
     await page.screenshot({ path: `${SHOTS}/c3-live.png` });

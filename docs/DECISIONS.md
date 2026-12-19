@@ -58,3 +58,7 @@ These supersede DESIGN.md wherever they differ (including PR #4 "Part III", whic
 - livekit-plugins-gnani 1.9.6 (PyPI, uploaded 2026-12-18), Apache-2.0, maintained by Gnani.ai, requires livekit-agents>=1.9.6; OSV query: no advisories. STT (Vachana/Prisma, streaming WS) and TTS (Timbre, rest|websocket) both present.
 - livekit-agents bumped 1.9.5 -> 1.9.6 (OSV: none).
 - Mistral: POST https://api.mistral.ai/v1/chat/completions, model mistral-small-latest, response_format {"type":"json_object"} (docs.mistral.ai). Called with aiohttp (already a livekit-agents dep); no new client library.
+
+## Round 10 (19 Dec 2026, owner)
+- **No captions and no transcript of any kind on the candidate's live screen.** The Captions control and panel are removed. The transcript stays recruiter-only.
+- `docs/PRD.md` is the product source of truth once the owner signs it off; this file keeps the history.

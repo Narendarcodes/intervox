@@ -71,14 +71,3 @@ export function clock(s: number): string {
   const t = Math.max(0, Math.floor(s));
   return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
 }
-
-/** Captions show the interviewer only: drop anything the candidate said or that transcribes a local track. */
-export function isInterviewerCaption(
-  sender: string,
-  attrs: Record<string, string>,
-  local: { identity: string; trackSids: string[] },
-): boolean {
-  if (sender === local.identity) return false;
-  const track = attrs["lk.transcribed_track_id"];
-  return !track || !local.trackSids.includes(track);
-}
