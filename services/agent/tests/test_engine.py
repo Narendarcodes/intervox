@@ -63,7 +63,7 @@ def test_7_barge_in_during_question():
 
 
 def test_8_repeat_keeps_probe_count():
-    tr = run(PLAN, planner=[e.Decided("probe", "Why?")], events=[(12_000, e.RepeatRequested())])
+    tr = run(PLAN, planner=[e.Decided("probe", "Why?")] * 100, events=[(5000, e.RepeatRequested())])
     rep = tr.says("repeat")
     assert len(rep) == 1 and rep[0].text == "Question 0?"
     assert len(tr.says("probe")) == 10
@@ -71,9 +71,17 @@ def test_8_repeat_keeps_probe_count():
 
 def test_17_step_is_total_and_terminal_is_silent():
     events = [
-        e.CandidateJoined(), e.SpeechDone(), e.BargeIn(), e.AnswerEnded(1, "x", 1),
-        e.Decided("probe", "f"), e.Decided("next"), e.Decided("close"), e.DecideFailed("x"),
-        e.RepeatRequested(), e.EndRequested(), e.Tick(),
+        e.CandidateJoined(),
+        e.SpeechDone(),
+        e.BargeIn(),
+        e.AnswerEnded(1, "x", 1),
+        e.Decided("probe", "f"),
+        e.Decided("next"),
+        e.Decided("close"),
+        e.DecideFailed("x"),
+        e.RepeatRequested(),
+        e.EndRequested(),
+        e.Tick(),
     ]
     for phase in e.ACTIVE | e.TERMINAL:
         for ev in events:
