@@ -1,20 +1,39 @@
-# Render Blueprint: API (web service) + LiveKit agent (background worker). DESIGN §27.
+# Render Blueprint (DESIGN §27): Postgres + API (web service, runs migrations and the eval poller)
+# + LiveKit agent (background worker). Secrets are sync:false: Render asks for them when the
+# Blueprint is created. WEB_ORIGIN is the Vercel URL of apps/web.
+databases:
+  - name: intervox-db
+    plan: free
+    region: singapore
+    postgresMajorVersion: "16"
+
 services:
   - type: web
     name: intervox-api
     runtime: docker
+    plan: free
+    region: singapore
+    branch: iv-8-recruiter
     rootDir: services/api
     dockerfilePath: ./Dockerfile
     healthCheckPath: /healthz
-    preDeployCommand: alembic upgrade head
+    dockerCommand: sh -c "alembic upgrade head && (python -m app.eval.poll &) && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips '*'"
     envVars:
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: intervox-db
+          property: connectionString
       - key: LLM_PROVIDER
-        sync: false
-      - key: LLM_API_KEY
-        sync: false
+        value: groq
+      - key: LLM_URL
+        value: https://api.groq.com/openai/v1/chat/completions
       - key: LLM_EVAL_MODEL
+        value: openai/gpt-oss-120b
+      - key: LLM_FAST_MODEL
+        value: openai/gpt-oss-120b
+      - key: AGENT_NAME
+        value: intervox
+      - key: LLM_API_KEY
         sync: false
       - key: RECRUITER_PASSCODE_HASH
         sync: false
@@ -26,25 +45,35 @@ services:
         sync: false
       - key: LIVEKIT_API_SECRET
         sync: false
+
   - type: worker
     name: intervox-agent
     runtime: docker
+    plan: starter
+    region: singapore
+    branch: iv-8-recruiter
     rootDir: services/agent
     dockerfilePath: ./Dockerfile
     envVars:
       - key: DATABASE_URL
+        fromDatabase:
+          name: intervox-db
+          property: connectionString
+      - key: LLM_PROVIDER
+        value: groq
+      - key: LLM_MODEL
+        value: openai/gpt-oss-120b
+      - key: LLM_URL
+        value: https://api.groq.com/openai/v1/chat/completions
+      - key: AGENT_NAME
+        value: intervox
+      - key: LLM_API_KEY
+        sync: false
+      - key: GNANI_API_KEY
         sync: false
       - key: LIVEKIT_URL
         sync: false
       - key: LIVEKIT_API_KEY
         sync: false
       - key: LIVEKIT_API_SECRET
-        sync: false
-      - key: GNANI_API_KEY
-        sync: false
-      - key: LLM_PROVIDER
-        sync: false
-      - key: LLM_API_KEY
-        sync: false
-      - key: LLM_FAST_MODEL
         sync: false
