@@ -9,15 +9,24 @@ from agent.metrics import TurnMeter
 
 
 def plan_from_row(row: dict) -> e.Plan:
+    """Build the plan, or raise ValueError when the role has nothing to ask.
+
+    A role with no questions used to reach the engine and crash at the first ask
+    (`plan.questions[0]`), killing the session silently. Refusing here means the
+    worker logs why and leaves the room instead.
+    """
     qs = tuple(
         e.Question(
             str(q.get("id", i)),
-            q["text"],
+            (q.get("text") or "").strip(),
             tuple(q.get("criteria") or ()),
             float(q.get("weight") or 1.0),
         )
-        for i, q in enumerate(row["questions"])
+        for i, q in enumerate(row["questions"] or [])
     )
+    qs = tuple(q for q in qs if q.text)
+    if not qs:
+        raise ValueError("role has no questions")
     return e.Plan(questions=qs, duration_s=int(row["duration_s"]))
 
 

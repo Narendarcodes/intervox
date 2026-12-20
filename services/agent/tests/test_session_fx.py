@@ -131,3 +131,25 @@ def test_plan_from_row():
     assert p.duration_s == 600
     assert p.questions[0] == e.Question("q1", "A?", ("depth",), 2.0)
     assert p.questions[1] == e.Question("1", "B?", (), 1.0)
+
+
+def test_plan_from_row_refuses_a_role_with_no_questions():
+    """A role with no questions must fail loudly here, not IndexError mid-interview."""
+    import pytest
+
+    with pytest.raises(ValueError, match="no questions"):
+        plan_from_row({"duration_s": 600, "questions": []})
+
+
+def test_plan_from_row_skips_blank_questions():
+    p = plan_from_row(
+        {"duration_s": 600, "questions": [{"text": "  "}, {"text": "Real?"}]}
+    )
+    assert [q.text for q in p.questions] == ["Real?"]
+
+
+def test_plan_from_row_refuses_when_every_question_is_blank():
+    import pytest
+
+    with pytest.raises(ValueError, match="no questions"):
+        plan_from_row({"duration_s": 600, "questions": [{"text": ""}]})

@@ -49,7 +49,12 @@ async def entrypoint(ctx: agents.JobContext) -> None:
         log.warning("refusing interview %s: no consent", iid)
         await pool.close()
         return
-    plan = plan_from_row(row)
+    try:
+        plan = plan_from_row(row)
+    except ValueError as exc:  # role has nothing to ask: say so and leave the room
+        log.warning("refusing interview %s: %s", iid, exc)
+        await pool.close()
+        return
     cp = row["checkpoint"]
     state = e.from_checkpoint(cp) if cp else e.start(plan)
 
