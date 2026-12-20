@@ -10,7 +10,7 @@ import "./recruiter.css";
 
 const NAV = [
   { href: "/recruiter", label: "Interviews", icon: "users", on: (p: string) => p === "/recruiter" || p.startsWith("/recruiter/interviews") },
-  { href: "/recruiter/roles/new", label: "Roles", icon: "briefcase", on: (p: string) => p.startsWith("/recruiter/roles") },
+  { href: "/recruiter/roles", label: "Roles", icon: "briefcase", on: (p: string) => p.startsWith("/recruiter/roles") },
 ] as const;
 
 export default function RecruiterLayout({ children }: { children: React.ReactNode }) {

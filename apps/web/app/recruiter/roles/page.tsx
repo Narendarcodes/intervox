@@ -60,11 +60,13 @@ export default function Roles() {
                 created {fmt.format(new Date(r.created_at))}
               </p>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 10 }}>
-                {r.criteria.map((c) => (
-                  <span key={c.id} className="chip line">
-                    {c.name}
-                  </span>
-                ))}
+                {r.criteria
+                  .filter((c) => c.name?.trim())
+                  .map((c) => (
+                    <span key={c.id} className="chip line">
+                      {c.name}
+                    </span>
+                  ))}
               </div>
             </div>
             <button className="btn sm ghost" style={{ flex: "none" }} onClick={() => setOpen(open?.id === r.id ? null : r)}>
