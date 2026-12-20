@@ -262,3 +262,19 @@ async def test_a_final_after_the_window_is_a_new_answer():
     await r.drain()
     assert decides(fx)[-1] == ("answer to q2",)
     assert ("stop",) not in fx.log
+
+
+async def test_answer_during_greeting_is_not_dropped():
+    """The candidate speaks while the greeting still plays. The STT turn and the VAD
+    barge-in race; if the answer is handled first the engine is still in greeting, has
+    no AnswerEnded branch there, and the answer is silently dropped - the interview
+    then never asks its first question. The runner must barge in first."""
+    fx = FakeFx()
+    r = mk(fx)
+    await r.handle(e.CandidateJoined())
+    assert r.state.phase == "greeting"
+    await r.on_answer("hi")
+    await r.drain()
+    assert ("turn", "candidate", "hi", False) in fx.log
+    assert ("say", "ack", "Got it.") in fx.log  # the answer reached the deciding branch
+    assert decides(fx) == [("hi",)]

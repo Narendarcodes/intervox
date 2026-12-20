@@ -142,9 +142,7 @@ def test_plan_from_row_refuses_a_role_with_no_questions():
 
 
 def test_plan_from_row_skips_blank_questions():
-    p = plan_from_row(
-        {"duration_s": 600, "questions": [{"text": "  "}, {"text": "Real?"}]}
-    )
+    p = plan_from_row({"duration_s": 600, "questions": [{"text": "  "}, {"text": "Real?"}]})
     assert [q.text for q in p.questions] == ["Real?"]
 
 
@@ -153,3 +151,15 @@ def test_plan_from_row_refuses_when_every_question_is_blank():
 
     with pytest.raises(ValueError, match="no questions"):
         plan_from_row({"duration_s": 600, "questions": [{"text": ""}]})
+
+
+async def test_self_stopped_playout_is_not_a_barge_in():
+    """When we stop speech ourselves (repeat, end, strike), the interrupted handle's
+    done callback must not spawn a BargeIn - it would cut the next thing said."""
+    fx, store, runner, _ = mk()
+    await fx.say("question", "Tell me", 0)
+    await fx.stop_speech()
+    fx.session.said[0][2].finish(interrupted=True)
+    await settle()
+    assert not [c for c in runner.calls if c[0] == "handle"]
+    assert not [c for c in store.calls if c[0] == "append_turn"]

@@ -111,3 +111,28 @@ def test_engine_imports_stdlib_only():
         if isinstance(n, ast.Import | ast.ImportFrom)
     }
     assert names <= {"copy", "dataclasses", "itertools"}
+
+
+def test_19_repeat_before_any_question_asks_the_first():
+    """The greeting was interrupted before any question: last_prompt is empty, and
+    repeating used to say an empty string and corrupt the phase. Ask question 0 instead."""
+    st = e.start(PLAN)
+    st, _ = e.step(PLAN, st, e.CandidateJoined(), 0)
+    st, _ = e.step(PLAN, st, e.BargeIn(), 1000)  # candidate cuts in during the greeting
+    assert st.phase == "listening" and st.last_prompt == ""
+    st, acts = e.step(PLAN, st, e.RepeatRequested(), 2000)
+    assert e.Say("question", "Question 0?", 0) in acts
+    assert not [a for a in acts if isinstance(a, e.Say) and not a.text]
+    assert st.phase == "asking" and st.last_prompt == "Question 0?"
+
+
+def test_20_end_during_strike_hold_still_ends_by_candidate():
+    """The candidate must be able to end the interview even while a strike window is up."""
+    st = e.start(PLAN)
+    for ev, t in [(e.CandidateJoined(), 0), (e.SpeechDone(), 2000), (e.SpeechDone(), 4000)]:
+        st, _ = e.step(PLAN, st, ev, t)
+    st, _ = e.step(PLAN, st, e.Incident("tab_hidden"), 6000)
+    assert st.phase == "strike_hold"
+    st, acts = e.step(PLAN, st, e.EndRequested(), 7000)
+    assert e.HideOverlay() in acts and e.Say("goodbye", e.GOODBYE, 0) in acts
+    assert st.end_reason == "ended_by_candidate"

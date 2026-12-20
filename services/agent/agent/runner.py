@@ -54,6 +54,12 @@ class Runner:
         if is_repeat(text):
             await self.handle(e.RepeatRequested())
             return
+        if self.state.phase in ("greeting", "asking"):
+            # The candidate spoke over the agent. The VAD barge-in and the STT turn
+            # race each other; if the answer is handled first the engine is still in
+            # greeting/asking, has no branch for AnswerEnded there, and the answer is
+            # silently dropped (the interview then never asks its first question).
+            await self.handle(e.BargeIn())
         now = self.clock()
         async with self._lock:
             merge = self._pre is not None and now - (self._last_ms or 0) <= MERGE_MS

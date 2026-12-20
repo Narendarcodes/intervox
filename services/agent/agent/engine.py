@@ -294,10 +294,15 @@ def _handle(plan, st, ev, out):
     elif isinstance(ev, RepeatRequested) and p in ("asking", "listening"):
         if p == "asking":
             out.append(StopSpeech())
-        _repeat(st, out)
-    elif isinstance(ev, EndRequested) and p in ACTIVE - {"closing", "waiting"}:
+        _repeat(plan, st, out)
+    elif isinstance(ev, EndRequested) and p in (ACTIVE - {"closing", "waiting"}) | {
+        "strike_hold",
+        "paused",
+    }:
+        # The candidate must always be able to end, even mid-strike or mid-pause.
         st.end_reason = "ended_by_candidate"
         out.append(StopSpeech())
+        out.append(HideOverlay())
         _close(st, out)
     elif isinstance(ev, Tick) and p == "listening" and st.active_ms >= plan.duration_s * 1000:
         st.closing_pending = True
@@ -318,7 +323,7 @@ def _handle(plan, st, ev, out):
         if not st.open_incidents:
             st.held_phase = st.hold_left_ms = None
             out += [HideOverlay(), LogEvent("strike_fixed")]
-            _repeat(st, out)
+            _repeat(plan, st, out)
     elif isinstance(ev, Disconnected) and p in ACTIVE - {"waiting", "closing"} | {"strike_hold"}:
         st.paused_phase, st.phase = p, "paused"
         st.pause_deadline_ms = plan.rejoin_window_s * 1000
@@ -346,12 +351,17 @@ def _resume(plan, st, out, phase):
         _close(st, out)
     else:
         out.append(Say("welcome_back", WELCOME_BACK, st.q_index))
-        _repeat(st, out)
+        _repeat(plan, st, out)
 
 
-def _repeat(st, out):
-    st.phase = "asking"
-    out += [Say("repeat", st.last_prompt, st.q_index), SetAgentState("speaking")]
+def _repeat(plan, st, out):
+    if st.last_prompt:
+        st.phase = "asking"
+        out += [Say("repeat", st.last_prompt, st.q_index), SetAgentState("speaking")]
+    else:
+        # Nothing has been asked yet (e.g. the greeting was interrupted): repeating an
+        # empty prompt used to say nothing and corrupt the phase. Ask the first question.
+        _ask(plan, st, out, 0)
 
 
 def _end(st, out, reason):

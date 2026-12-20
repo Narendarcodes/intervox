@@ -38,6 +38,7 @@ class SessionFx:
         self.store, self.planner, self.on_finish = store, planner, on_finish
         self.runner = None  # set after the Runner is built
         self._handle = None
+        self._stopping = False  # set when WE stop speech; the done callback must not barge in
         self._tasks: set[asyncio.Task] = set()
 
     def _spawn(self, coro) -> None:
@@ -51,7 +52,12 @@ class SessionFx:
 
         def done(_h):
             if _h.interrupted:
-                self._spawn(self.runner.handle(e.BargeIn()))
+                if self._stopping:
+                    # We interrupted this speech ourselves (repeat, end, strike...):
+                    # a barge-in here would cut the next thing the engine says.
+                    self._stopping = False
+                else:
+                    self._spawn(self.runner.handle(e.BargeIn()))
             else:
                 self._spawn(self._spoken(text, q_index))
 
@@ -63,6 +69,7 @@ class SessionFx:
 
     async def stop_speech(self):
         if self._handle is not None and not self._handle.done():
+            self._stopping = True
             self._handle.interrupt(force=True)
 
     async def set_attrs(self, attrs):
