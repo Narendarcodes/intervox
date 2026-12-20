@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 import { ApiError, call } from "@/lib/api";
 import { Icon } from "@/lib/icons";
+import { deleteRole } from "@/lib/recruiter";
 import { InvitePanel } from "./invite-panel";
 
 type Role = {
@@ -30,6 +31,18 @@ export default function Roles() {
       .then((r) => setRoles(r.roles))
       .catch((e) => (e instanceof ApiError && e.status === 401 ? router.replace("/recruiter/sign-in") : setError(e.message)));
   }, [router]);
+
+  async function remove(r: Role) {
+    if (!window.confirm(`Delete "${r.title}"? This cannot be undone.`)) return;
+    setError("");
+    try {
+      await deleteRole(r.id);
+      setRoles((rs) => rs?.filter((x) => x.id !== r.id) ?? null);
+      setOpen((o) => (o?.id === r.id ? null : o));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
 
   return (
     <>
@@ -69,10 +82,20 @@ export default function Roles() {
                   ))}
               </div>
             </div>
-            <button className="btn sm ghost" style={{ flex: "none" }} onClick={() => setOpen(open?.id === r.id ? null : r)}>
-              <Icon name="users" size={16} />
-              Invite
-            </button>
+            <div style={{ display: "flex", gap: 8, flex: "none" }}>
+              <Link className="btn sm ghost" href={`/recruiter/roles/${r.id}/edit`}>
+                <Icon name="edit" size={16} />
+                Edit
+              </Link>
+              <button className="btn sm ghost" onClick={() => remove(r)}>
+                <Icon name="trash" size={16} />
+                Delete
+              </button>
+              <button className="btn sm ghost" onClick={() => setOpen(open?.id === r.id ? null : r)}>
+                <Icon name="users" size={16} />
+                Invite
+              </button>
+            </div>
           </div>
           {open?.id === r.id && (
             <div style={{ marginTop: 18, paddingTop: 18, borderTop: "1px solid var(--line)" }}>

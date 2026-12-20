@@ -19,6 +19,7 @@ export type Row = {
 export type Criterion = { id: string; name: string; description: string; weight: number; anchors: string[] };
 export type Question = { id: string; text: string; criteria: string[]; weight: number };
 export type RoleIn = { title: string; jd: string; criteria: Criterion[]; questions: Question[]; duration_s: number };
+export type Role = RoleIn & { id: string; created_at: string };
 
 const json = (method: string, body: unknown): RequestInit => ({
   method,
@@ -30,6 +31,9 @@ export const signIn = (passcode: string) => call<void>("/auth/session", json("PO
 export const signOut = () => call<void>("/auth/session", { method: "DELETE" });
 export const listInterviews = () => call<{ interviews: Row[] }>("/interviews");
 export const createRole = (r: RoleIn) => call<{ id: string }>("/roles", json("POST", r));
+export const getRole = (id: string) => call<Role>(`/roles/${id}`);
+export const updateRole = (id: string, r: RoleIn) => call<Role>(`/roles/${id}`, json("PUT", r));
+export const deleteRole = (id: string) => call<void>(`/roles/${id}`, { method: "DELETE" });
 export const createInvite = (roleId: string, candidate_name: string, candidate_email: string) =>
   call<{ token: string; url: string; expires_at: string }>(
     `/roles/${roleId}/invites`,

@@ -13,6 +13,17 @@ const ROWS = [
     invite_expires_at: "2026-12-25T06:00:00Z", criteria_count: 5, weighted_score: null, assessed_count: null, decision: null },
 ]; // fmt: skip
 
+const ROLE_ROW = {
+  id: "r9", title: "Backend Engineer", jd: "Own the payments ledger.", duration_s: 900,
+  criteria: [
+    { id: "c1", name: "Scaling", description: "", weight: 2, anchors: [] },
+    { id: "c2", name: "Debugging", description: "", weight: 1, anchors: [] },
+    { id: "c3", name: "Trade-offs", description: "", weight: 1, anchors: [] },
+  ],
+  questions: [{ id: "q1", text: "How did you scale it?", criteria: ["c1"], weight: 1 }],
+  created_at: "2026-12-20T09:00:00Z",
+}; // fmt: skip
+
 async function mockApi(page: Page, { signedIn = true } = {}) {
   const calls: { method: string; path: string; body: unknown }[] = [];
   let session = signedIn;
@@ -27,7 +38,15 @@ async function mockApi(page: Page, { signedIn = true } = {}) {
     }
     if (!session) return route.fulfill({ status: 401, json: { detail: "Recruiter sign-in required." } });
     if (path === "/interviews") return route.fulfill({ json: { interviews: ROWS } });
-    if (path === "/roles") return route.fulfill({ status: 201, json: { id: "r9" } });
+    if (path === "/roles" && req.method() === "GET")
+      return route.fulfill({ json: { roles: [ROLE_ROW, { ...ROLE_ROW, id: "r5", title: "Data Analyst" }] } });
+    if (path === "/roles" && req.method() === "POST") return route.fulfill({ status: 201, json: { id: "r9" } });
+    if (path === "/roles/r9" && req.method() === "GET") return route.fulfill({ json: ROLE_ROW });
+    if (path === "/roles/r9" && req.method() === "PUT")
+      return route.fulfill({ json: { ...ROLE_ROW, ...(req.postDataJSON() as object) } });
+    if (path === "/roles/r9" && req.method() === "DELETE") return route.fulfill({ status: 204 });
+    if (path === "/roles/r5" && req.method() === "DELETE")
+      return route.fulfill({ status: 409, json: { detail: "This role has interviews and cannot be deleted." } });
     if (path === "/roles/r9/invites")
       return route.fulfill({ status: 201, json: { token: "tok9", url: "https://iv.example/i/tok9", expires_at: "2026-12-26T09:00:00Z" } });
     return route.fulfill({ status: 404, json: { detail: "Not found." } });
@@ -76,8 +95,8 @@ test("r2: create a role, then an invite link with Copy", async ({ page, context 
     await page.getByLabel(`Criterion ${i + 1} name`).fill(name);
   await page.getByLabel("Question 1").fill("How did you scale it?");
   await page.getByRole("button", { name: "Scaling", exact: true }).click();
-  await page.getByRole("button", { name: "Lock role" }).click();
-  await expect(page.getByText("Locked", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Create role" }).click();
+  await expect(page.getByText("Created", { exact: true })).toBeVisible();
   const sent = calls.find((c) => c.path === "/roles")?.body as Record<string, unknown>;
   expect(sent).toMatchObject({ title: "Backend Engineer", duration_s: 900 });
   expect((sent.questions as { criteria: string[] }[])[0].criteria).toEqual(["c1"]);
@@ -88,4 +107,30 @@ test("r2: create a role, then an invite link with Copy", async ({ page, context 
   await page.getByRole("button", { name: "Copy" }).click();
   await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("https://iv.example/i/tok9");
+});
+
+test("r3: edit a role, delete an unused one, and a used role refuses", async ({ page }) => {
+  const calls = await mockApi(page);
+  page.on("dialog", (d) => d.accept());
+  await page.goto("/recruiter/roles");
+  await expect(page.getByRole("heading", { name: "Backend Engineer" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Edit" }).first().click();
+  await expect(page).toHaveURL(/\/recruiter\/roles\/r9\/edit$/);
+  await expect(page.getByLabel("Role title")).toHaveValue("Backend Engineer");
+  await page.getByLabel("Role title").fill("Platform Engineer");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page).toHaveURL(/\/recruiter\/roles$/);
+  const put = calls.find((c) => c.method === "PUT" && c.path === "/roles/r9");
+  expect(put?.body).toMatchObject({ title: "Platform Engineer", duration_s: 900 });
+
+  const used = page.locator(".card", { hasText: "Data Analyst" });
+  await used.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByText("This role has interviews and cannot be deleted.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Data Analyst" })).toBeVisible();
+
+  const free = page.locator(".card", { hasText: "Backend Engineer" });
+  await free.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByRole("heading", { name: "Backend Engineer" })).toHaveCount(0);
+  expect(calls.some((c) => c.method === "DELETE" && c.path === "/roles/r9")).toBe(true);
 });

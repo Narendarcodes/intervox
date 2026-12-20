@@ -3,7 +3,7 @@
 Status: draft for owner review (Coding Kernel revision, 19 Dec 2026). Depends on: iv-7, design approval of r1–r4 in `design/v3/`. Design: DESIGN §39–41, reference Dribbble 11398840.
 
 ## Goal
-A recruiter with the shared passcode creates a role (LLM-suggested questions and criteria, edited and locked), sends an invite, and reviews a scorecard with evidence, transcript, strike timeline and ops metrics, then records a decision.
+A recruiter with the shared passcode creates a role (LLM-suggested questions and criteria, edited before saving), sends an invite, and reviews a scorecard with evidence, transcript, strike timeline and ops metrics, then records a decision.
 
 ## Interface
 Routes: `/(recruiter)/interviews`, `/roles/new`, `/interviews/[id]`, `/ops/[id]`. API: `POST /roles/suggest` (JD → questions + criteria), `POST /roles`, `GET /interviews`, `GET /interviews/{id}` (transcript, evaluation, events), `POST /interviews/{id}/decision`, `GET /interviews/{id}/metrics`. Passcode → httpOnly session cookie.
@@ -22,7 +22,7 @@ API route tests (auth, validation, decision once); component tests for score "no
 | AC | Criterion | Proof |
 |---|---|---|
 | AC-8.1 | Every recruiter route and API needs the session; without it 401 / redirect | API + Playwright |
-| AC-8.2 | Create role: suggested questions and criteria are editable, then locked; locked roles cannot be edited | API tests |
+| AC-8.2 | Create role: suggested questions and criteria are editable before saving; a saved role can be edited anytime (ADR-6) and deleted only while no interview references it | API tests |
 | AC-8.3 | Scorecard shows each criterion's score or "not assessed", low-confidence flag, quotes linking to their turn | component tests |
 | AC-8.4 | Decision can be saved once; a second save is 409 | API test |
 | AC-8.5 | Ops view shows p50/p95 e2e and over-budget turns from `interview_metrics` | component test |

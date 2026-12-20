@@ -235,6 +235,50 @@ def test_create_role_validation(app, patch) -> None:
     assert c.post("/roles", json={**ROLE, **patch}).status_code == 422
 
 
+def test_get_update_delete_role(app) -> None:  # ADR-6: full edit anytime
+    c = _signed(app, "10.0.1.6")
+    rid = c.post("/roles", json=ROLE, headers={"Origin": ORIGIN}).json()["id"]
+    got = c.get(f"/roles/{rid}")
+    assert got.status_code == 200 and got.json()["title"] == "Backend Engineer"
+    changed = {**ROLE, "title": "Platform Engineer", "duration_s": 1200}
+    r = c.put(f"/roles/{rid}", json=changed, headers={"Origin": ORIGIN})
+    assert r.status_code == 200, r.text
+    assert r.json()["title"] == "Platform Engineer" and r.json()["duration_s"] == 1200
+    assert c.get(f"/roles/{rid}").json()["title"] == "Platform Engineer"
+    assert c.delete(f"/roles/{rid}", headers={"Origin": ORIGIN}).status_code == 204
+    assert c.get(f"/roles/{rid}").status_code == 404
+
+
+def test_role_edit_delete_need_session_and_404(app) -> None:
+    anon = _client(app, "10.0.1.7")
+    rid = uuid.uuid4()
+    assert anon.get(f"/roles/{rid}").status_code == 401
+    assert anon.put(f"/roles/{rid}", json=ROLE).status_code == 401
+    assert anon.delete(f"/roles/{rid}").status_code == 401
+    c = _signed(app, "10.0.1.8")
+    assert c.get(f"/roles/{rid}").status_code == 404
+    assert c.put(f"/roles/{rid}", json=ROLE, headers={"Origin": ORIGIN}).status_code == 404
+    assert c.delete(f"/roles/{rid}", headers={"Origin": ORIGIN}).status_code == 404
+
+
+def test_update_role_validation(app) -> None:
+    c = _signed(app, "10.0.1.9")
+    rid = c.post("/roles", json=ROLE, headers={"Origin": ORIGIN}).json()["id"]
+    bad = c.put(f"/roles/{rid}", json={**ROLE, "questions": []}, headers={"Origin": ORIGIN})
+    assert bad.status_code == 422
+    assert c.get(f"/roles/{rid}").json()["title"] == "Backend Engineer"  # untouched
+
+
+def test_delete_role_with_interviews_409(app) -> None:
+    """The FK cascades: deleting a used role would wipe its interviews and scorecards."""
+    c = _signed(app, "10.0.1.10")
+    rid = c.post("/roles", json=ROLE, headers={"Origin": ORIGIN}).json()["id"]
+    inv = c.post(f"/roles/{rid}/invites", json={"candidate_name": "Asha Rao"})
+    assert inv.status_code == 201
+    assert c.delete(f"/roles/{rid}", headers={"Origin": ORIGIN}).status_code == 409
+    assert c.get(f"/roles/{rid}").status_code == 200  # untouched
+
+
 def test_interview_detail(app) -> None:
     from tests.test_migrations import q
 

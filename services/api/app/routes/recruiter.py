@@ -132,6 +132,44 @@ async def list_roles(db: Session) -> dict[str, list[dict]]:
     return {"roles": [_role(r) for r in roles]}
 
 
+async def _get_role(db: Session, role_id: uuid.UUID) -> Role:
+    role = (await db.execute(select(Role).where(Role.id == role_id))).scalar_one_or_none()
+    if role is None:
+        raise HTTPException(404, "Role not found.")
+    return role
+
+
+@router.get("/roles/{role_id}")
+async def get_role(role_id: uuid.UUID, db: Session) -> dict:
+    return _role(await _get_role(db, role_id))
+
+
+@router.put("/roles/{role_id}")
+async def update_role(role_id: uuid.UUID, body: RoleIn, db: Session) -> dict:
+    """Full edit, any time (owner decision, ADR-6). Interviews that already started keep
+    the plan they loaded; everyone not yet started gets the new questions."""
+    role = await _get_role(db, role_id)
+    for field, value in body.model_dump().items():
+        setattr(role, field, value)
+    await db.commit()
+    await db.refresh(role)
+    return _role(role)
+
+
+@router.delete("/roles/{role_id}", status_code=204)
+async def delete_role(role_id: uuid.UUID, db: Session) -> None:
+    """Refused while any interview (invite included) references the role: the FK cascades,
+    so deleting would wipe those interviews, their turns and their scorecards."""
+    role = await _get_role(db, role_id)
+    used = (
+        await db.execute(select(Interview.id).where(Interview.role_id == role.id).limit(1))
+    ).scalar_one_or_none()
+    if used is not None:
+        raise HTTPException(409, "This role has interviews and cannot be deleted.")
+    await db.delete(role)
+    await db.commit()
+
+
 @router.get("/interviews/{interview_id}")
 async def interview_detail(interview_id: uuid.UUID, db: Session) -> dict:
     row = (

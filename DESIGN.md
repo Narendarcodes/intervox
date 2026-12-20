@@ -396,3 +396,4 @@ Agent publishes `agent_state` and `q_index` as participant attributes, so the UI
 - ADR-3 No overall AI verdict; human decides
 - ADR-4 Postgres job table now, queue at scale behind `JobQueue`
 - ADR-5 No audio storage by default (privacy, cost)
+- ADR-6 Roles are editable anytime (owner decision); delete is refused while any interview, invite included, references the role — the FK cascades, so deleting would wipe interviews, turns and scorecards
