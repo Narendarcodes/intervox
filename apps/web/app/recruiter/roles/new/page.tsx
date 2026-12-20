@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { ApiError } from "@/lib/api";
 import { Icon } from "@/lib/icons";
-import { createInvite, createRole, type Criterion, type Question } from "@/lib/recruiter";
+import { createInvite, createRole, suggestRole, type Criterion, type Question } from "@/lib/recruiter";
 
 const LENGTHS = [600, 900, 1200, 1800];
 const crit = (i: number): Criterion => ({ id: `c${i}`, name: "", description: "", weight: 1, anchors: ["", "", "", ""] });
@@ -26,6 +26,7 @@ export default function NewRole() {
   const [link, setLink] = useState("");
   const [expires, setExpires] = useState("");
   const [copied, setCopied] = useState(false);
+  const [drafting, setDrafting] = useState(false);
   const locked = !!roleId;
 
   const fail = (e: unknown) =>
@@ -39,6 +40,20 @@ export default function NewRole() {
     setError("");
     const named = criteria.map((c) => ({ ...c, anchors: c.anchors.map((a) => a.trim()).filter(Boolean) }));
     await createRole({ title, jd, criteria: named, questions, duration_s: duration }).then((r) => setRoleId(r.id), fail);
+  }
+
+  async function draft() {
+    setError("");
+    setDrafting(true);
+    try {
+      const s = await suggestRole(title, jd);
+      setCriteria(s.criteria);
+      setQuestions(s.questions);
+    } catch {
+      setError("We couldn't draft this one. Write the criteria and questions yourself, or try again.");
+    } finally {
+      setDrafting(false);
+    }
   }
 
   async function invite() {
@@ -61,7 +76,12 @@ export default function NewRole() {
         {locked ? (
           <span className="chip"><Icon name="lock" size={16} />Locked</span>
         ) : (
-          <button className="btn" disabled={!ready} onClick={lock}><Icon name="lock" />Lock role</button>
+          <div style={{ display: "flex", gap: 10 }}>
+            <button className="btn ghost" disabled={!jd.trim() || drafting} onClick={draft}>
+              <Icon name="plus" />{drafting ? "Drafting…" : "Draft with AI"}
+            </button>
+            <button className="btn" disabled={!ready} onClick={lock}><Icon name="lock" />Lock role</button>
+          </div>
         )}
       </div>
       {error && <div className="note alert" style={{ marginBottom: 18 }}>{error}</div>}

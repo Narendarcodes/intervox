@@ -97,3 +97,8 @@ export type OpsMetrics = {
   wpm: number | null;
   time_used_ratio: number | null;
 };
+
+export type Suggestion = { criteria: Criterion[]; questions: Question[] };
+
+export const suggestRole = (title: string, jd: string) =>
+  call<Suggestion>("/roles/suggest", json("POST", { title, jd }));
