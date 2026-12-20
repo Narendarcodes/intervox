@@ -1,0 +1,13 @@
+/* Shared base: reset, tokens and primitives only.
+   Component classes (.btn, .card, .field, .note, ...) live with their screens so
+   the candidate and recruiter styles cannot collide. */
+:root{--ink:#0E1A16;--ink-2:#4B5A54;--ink-3:#8A968F;--canvas:#F3F4F1;--card:#FFFFFF;--line:#E4E7E2;--forest:#123D33;--forest-2:#1C5446;--forest-3:#2A6B5A;--mint:#CFE7DC;--mint-2:#E8F3EE;--alert:#B4321F;--alert-bg:#FBECE9;--alert-line:#F1C9C1;--r-xl:28px;--r-lg:22px;--r-md:16px;--shadow:0 1px 2px rgba(14,26,22,.04),0 10px 30px rgba(14,26,22,.06)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Geist,-apple-system,system-ui,sans-serif;color:var(--ink);background:var(--canvas);-webkit-font-smoothing:antialiased;min-height:100vh;font-size:14px;line-height:20px}
+h1{font-family:Satoshi,Geist,sans-serif;font-weight:700;font-size:34px;line-height:40px;letter-spacing:-.02em}
+h2{font-family:Satoshi,Geist,sans-serif;font-weight:700;font-size:22px;line-height:29px;letter-spacing:-.01em}
+h3{font-size:15px;line-height:22px;font-weight:600}
+.mono{font-family:"Geist Mono",ui-monospace,monospace;font-feature-settings:"tnum"}
+.meta{font-size:12.5px;line-height:16px;color:var(--ink-3)}
+.body{font-size:15px;line-height:22px;color:var(--ink-2)}
+svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import "./candidate.css";
+import "./base.css";
 
 export const metadata: Metadata = {
   title: "Intervox",

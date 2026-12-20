@@ -11,3 +11,7 @@ __pycache__/
 .coverage
 apps/web/test-results/
 apps/web/playwright-report/
+
+# local dev launcher state
+.dev-logs/
+.dev-pids/

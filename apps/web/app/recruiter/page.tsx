@@ -40,11 +40,11 @@ export default function Interviews() {
   return (
     <>
       <div className="head">
-        <div>
+        <div style={{ minWidth: 0 }}>
           <h1>Interviews</h1>
           <p className="sub">Every candidate you&apos;ve invited, newest first.</p>
         </div>
-        <Link className="btn" href="/recruiter/roles/new">
+        <Link className="btn" href="/recruiter/roles/new" style={{ flex: "none" }}>
           <Icon name="plus" />
           New role
         </Link>

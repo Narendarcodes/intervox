@@ -1,6 +1,6 @@
 "use client";
 
-import "../../../live.css";
+import "../../../../live.css";
 
 import { Room, RoomEvent, Track, type Participant, type RemoteTrack } from "livekit-client";
 import { useRouter } from "next/navigation";
