@@ -25,7 +25,7 @@ INVITE_TTL = timedelta(days=int(os.environ.get("INVITE_TTL_DAYS", "7")))
 USED = {"completed", "evaluated", "failed", "abandoned", "ended_integrity"}
 RULES = (
     "Stay on this tab with your camera and microphone on for the whole interview. "
-    "Leaving the tab or turning off your camera or microphone is recorded."
+    "Leaving the tab, or your camera or microphone stopping unexpectedly, is recorded."
 )
 
 
@@ -46,7 +46,9 @@ async def _open(db: AsyncSession, token: str, lock: bool = False) -> tuple[Inter
     return iv, role
 
 
-def _new_invite(role_id: uuid.UUID, name: str, email: str | None, expires: str) -> tuple[Interview, str]:
+def _new_invite(
+    role_id: uuid.UUID, name: str, email: str | None, expires: str
+) -> tuple[Interview, str]:
     token = secrets.token_urlsafe(24)  # 192 bits (A-6.1)
     return (
         Interview(
@@ -82,7 +84,9 @@ class BulkIn(BaseModel):
     candidates: list[InviteIn] = Field(min_length=1, max_length=MAX_BULK)
 
 
-@router.post("/roles/{role_id}/invites/bulk", status_code=201, dependencies=[Depends(require_recruiter)])
+@router.post(
+    "/roles/{role_id}/invites/bulk", status_code=201, dependencies=[Depends(require_recruiter)]
+)
 async def create_invites_bulk(role_id: uuid.UUID, body: BulkIn, db: Session) -> dict:
     """One invite per candidate. A bad row is reported in `failed`, never dropped silently."""
     if await db.get(Role, role_id) is None:

@@ -41,7 +41,9 @@ def extract(data: bytes) -> str:
         raise HTTPException(422, "We could not read this PDF.") from None
     if done.returncode != 0:
         raise HTTPException(422, "We could not read this PDF.")
-    return done.stdout.decode()
+    # The child writes UTF-8 explicitly (below): decoding with the platform default
+    # crashed on Windows, where the child's stdout used to be cp1252.
+    return done.stdout.decode("utf-8")
 
 
 def _child() -> None:  # pragma: no cover - runs in the subprocess
@@ -52,7 +54,11 @@ def _child() -> None:  # pragma: no cover - runs in the subprocess
     reader = PdfReader(io.BytesIO(sys.stdin.buffer.read()))
     if len(reader.pages) > MAX_PAGES:
         sys.exit(2)
-    sys.stdout.write("\n".join(p.extract_text() or "" for p in reader.pages))
+    text = "\n".join(p.extract_text() or "" for p in reader.pages)
+    # Write UTF-8 bytes directly: sys.stdout on Windows encodes with the console
+    # codepage (cp1252), which both crashes on unrepresentable chars and produces
+    # bytes the parent cannot decode as UTF-8.
+    sys.stdout.buffer.write(text.encode("utf-8", errors="replace"))
 
 
 if __name__ == "__main__":  # pragma: no cover

@@ -23,7 +23,7 @@ def _hash(p: str) -> str:
     return f"scrypt${SALT.hex()}${h.hex()}"
 
 
-def make_pdf(text: str, pages: int = 1) -> bytes:
+def make_pdf(text: str, pages: int = 1, font_encoding: str = "") -> bytes:
     """Smallest valid PDF with `text` on each page (Helvetica)."""
     objs = ["<< /Type /Catalog /Pages 2 0 R >>", ""]
     kids = []
@@ -33,7 +33,7 @@ def make_pdf(text: str, pages: int = 1) -> bytes:
         stream = f"BT /F1 12 Tf 20 700 Td ({text}) Tj ET"
         objs.append(
             f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents {content_no} 0 R "
-            f"/Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> >>"
+            f"/Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica{font_encoding} >> >> >> >>"
         )
         objs.append(f"<< /Length {len(stream)} >>\nstream\n{stream}\nendstream")
     objs[1] = f"<< /Type /Pages /Kids [{' '.join(kids)}] /Count {pages} >>"
@@ -200,3 +200,21 @@ def test_resume_extraction_timeout(ctx, monkeypatch) -> None:  # A-6.3
         files={"resume": ("cv.pdf", make_pdf("hello"), "application/pdf")},
     )
     assert r.status_code == 422
+
+
+def test_resume_extract_round_trips_non_ascii() -> None:
+    """Regression (Windows): the child wrote stdout in the console codepage (cp1252) and the
+    parent decoded UTF-8, so non-ASCII PDF text either killed the child (chars outside
+    cp1252) or crashed the parent's decode (an en-dash is byte 0x96 in cp1252) -> 500 on
+    consent. The byte swap keeps the stream length identical, so the PDFs stay valid."""
+    from app.resume import extract
+
+    # en-dash via WinAnsiEncoding: cp1252 byte 0x96, invalid UTF-8 -> parent decode crash
+    pdf = make_pdf(
+        "I led the migration - scale", font_encoding=" /Encoding /WinAnsiEncoding"
+    ).replace(b" - ", b" \x96 ")
+    assert "migration \u2013 scale" in extract(pdf)
+    # raw byte 0x96 with no font encoding: extracts as U+0096, unrepresentable in cp1252
+    # -> child crash before the fix
+    pdf2 = make_pdf("I led the migration - scale").replace(b" - ", b" \x96 ")
+    assert "migration" in extract(pdf2)
