@@ -20,6 +20,7 @@ from agent.planner import Planner
 from agent.runner import Runner
 from agent.session_fx import SessionFx, plan_from_row
 from agent.store import Store, dsn, room_interview_id
+from agent.tasks import spawn_task
 
 log = logging.getLogger("intervox.agent")
 
@@ -32,7 +33,7 @@ class InterviewerAgent(Agent):
     async def on_user_turn_completed(self, turn_ctx, new_message):
         text = new_message.text_content or ""
         if text.strip():
-            asyncio.get_running_loop().create_task(self._on_answer(text))
+            spawn_task(self._on_answer(text))
         raise StopResponse
 
 
@@ -82,7 +83,7 @@ async def entrypoint(ctx: agents.JobContext) -> None:
     fx.runner = runner
 
     def spawn(coro):
-        asyncio.get_running_loop().create_task(coro)
+        spawn_task(coro)
 
     ctx.room.on("data_received", lambda p: spawn(runner.on_data(p.topic or "", p.data)))
     ctx.room.on("participant_disconnected", lambda _p: spawn(runner.handle(e.Disconnected())))

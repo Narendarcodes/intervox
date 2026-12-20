@@ -11,6 +11,7 @@ import json
 import re
 
 from agent import engine as e
+from agent.tasks import log_task_exception
 
 _REPEAT = re.compile(
     r"^\W*(sorry\W*)?((can|could) you |please )?(repeat|say (that|it) again)"
@@ -132,6 +133,7 @@ class Runner:
 
     def _spawn(self, coro) -> None:
         t = asyncio.create_task(coro)
+        t.add_done_callback(log_task_exception)
         self._tasks.add(t)
         t.add_done_callback(self._tasks.discard)
 

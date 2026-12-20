@@ -75,16 +75,22 @@ class Store:
         )
 
     async def append_turn(self, role, q_index, text, interrupted=False) -> int:
-        return await self.pool.fetchval(
-            "INSERT INTO turns (interview_id, seq, speaker, text, q_index, interrupted, ended_at)"
-            " SELECT $1, coalesce(max(seq), 0) + 1, $2, $3, $4, $5, now()"
-            " FROM turns WHERE interview_id = $1 RETURNING id",
-            self.id,
-            role,
-            text,
-            q_index,
-            interrupted,
-        )
+        # seq is max+1, so concurrent appends (an STT turn racing the playout
+        # callback, or two workers after a resume) must serialize per interview.
+        # Locking the interview row makes the read-modify-write atomic; without it
+        # two appends read the same max and the second violates turns_interview_seq_key.
+        async with self.pool.acquire() as conn, conn.transaction():
+            await conn.execute("SELECT id FROM interviews WHERE id = $1 FOR UPDATE", self.id)
+            return await conn.fetchval(
+                "INSERT INTO turns (interview_id, seq, speaker, text, q_index, interrupted, ended_at)"
+                " SELECT $1, coalesce(max(seq), 0) + 1, $2, $3, $4, $5, now()"
+                " FROM turns WHERE interview_id = $1 RETURNING id",
+                self.id,
+                role,
+                text,
+                q_index,
+                interrupted,
+            )
 
     async def write_metrics(self, row: dict) -> None:
         cols = (

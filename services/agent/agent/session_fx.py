@@ -6,6 +6,7 @@ import time
 
 from agent import engine as e
 from agent.metrics import TurnMeter
+from agent.tasks import log_task_exception
 
 
 def plan_from_row(row: dict) -> e.Plan:
@@ -43,6 +44,7 @@ class SessionFx:
 
     def _spawn(self, coro) -> None:
         t = asyncio.get_running_loop().create_task(coro)
+        t.add_done_callback(log_task_exception)
         self._tasks.add(t)
         t.add_done_callback(self._tasks.discard)
 

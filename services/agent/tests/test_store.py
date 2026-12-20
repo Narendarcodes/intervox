@@ -118,3 +118,16 @@ async def test_write_metrics_row_once_per_turn(store):
     await store.write_metrics({**row, "e2e_ms": 1})  # a replay never overwrites
     got = await store.pool.fetchrow("SELECT * FROM turn_metrics WHERE turn_id = $1", tid)
     assert (got["e2e_ms"], got["eou_ms"], got["words"]) == (1940, 600, None)
+
+
+async def test_concurrent_appends_get_unique_seqs(store):
+    """Regression: two appends racing each other both read max(seq) and the second
+    violated turns_interview_seq_key, killing the answer silently. The interview-row
+    lock in append_turn serializes them."""
+    import asyncio
+
+    await asyncio.gather(*[store.append_turn("candidate", 0, f"answer {i}") for i in range(20)])
+    rows = await store.pool.fetch(
+        "SELECT seq FROM turns WHERE interview_id = $1 ORDER BY seq", store.id
+    )
+    assert [r["seq"] for r in rows] == list(range(1, 21))
