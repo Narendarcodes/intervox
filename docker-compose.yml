@@ -1,4 +1,4 @@
-# Local Postgres for development. Production uses Neon.
+# Local development stack. Production uses a managed Postgres and LiveKit Cloud.
 services:
   db:
     image: postgres:16
@@ -8,3 +8,26 @@ services:
       POSTGRES_DB: intervox
     ports:
       - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U intervox"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # Self-hosted LiveKit for local dev. The browser reaches it on ws://localhost:7880,
+  # so the API's LIVEKIT_URL must match that. Keys are dev-only and checked in on
+  # purpose; production uses LiveKit Cloud with its own secrets.
+  livekit:
+    image: livekit/livekit-server:v1.9.1
+    command: --dev --bind 0.0.0.0
+    environment:
+      LIVEKIT_KEYS: "devkey: secretdevkeyatleast32characterslong"
+    ports:
+      - "7880:7880"     # websocket / http
+      - "7881:7881"     # rtc over tcp (fallback when udp is blocked)
+      - "7882:7882/udp" # rtc over udp (media)
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://localhost:7880/"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
