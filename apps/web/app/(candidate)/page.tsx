@@ -1,8 +1,6 @@
+import { redirect } from "next/navigation";
+
+// The site root has nothing for a visitor; candidates arrive on /i/<token> links.
 export default function Home() {
-  return (
-    <main>
-      <h1>Intervox</h1>
-      <p>AI voice interviewer.</p>
-    </main>
-  );
+  redirect("/recruiter/sign-in");
 }
