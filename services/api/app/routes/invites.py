@@ -8,7 +8,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -46,24 +46,74 @@ async def _open(db: AsyncSession, token: str, lock: bool = False) -> tuple[Inter
     return iv, role
 
 
+def _new_invite(role_id: uuid.UUID, name: str, email: str | None, expires: str) -> tuple[Interview, str]:
+    token = secrets.token_urlsafe(24)  # 192 bits (A-6.1)
+    return (
+        Interview(
+            role_id=role_id,
+            candidate_name=name,
+            candidate_email=email,
+            invite_token=token,
+            state={"invite_expires_at": expires},
+        ),
+        token,
+    )
+
+
+def _origin() -> str:
+    return os.environ.get("WEB_ORIGIN", "http://localhost:3000").rstrip("/")
+
+
 @router.post("/roles/{role_id}/invites", status_code=201, dependencies=[Depends(require_recruiter)])
 async def create_invite(role_id: uuid.UUID, body: InviteIn, db: Session) -> dict[str, str]:
     if await db.get(Role, role_id) is None:
         raise HTTPException(404, "Role not found.")
-    token = secrets.token_urlsafe(24)  # 192 bits (A-6.1)
     expires = (datetime.now(UTC) + INVITE_TTL).isoformat()
-    db.add(
-        Interview(
-            role_id=role_id,
-            candidate_name=body.candidate_name,
-            candidate_email=body.candidate_email,
-            invite_token=token,
-            state={"invite_expires_at": expires},
-        )
-    )
+    iv, token = _new_invite(role_id, body.candidate_name, body.candidate_email, expires)
+    db.add(iv)
     await db.commit()
-    origin = os.environ.get("WEB_ORIGIN", "http://localhost:3000").rstrip("/")
-    return {"token": token, "url": f"{origin}/i/{token}", "expires_at": expires}
+    return {"token": token, "url": f"{_origin()}/i/{token}", "expires_at": expires}
+
+
+MAX_BULK = 200
+
+
+class BulkIn(BaseModel):
+    candidates: list[InviteIn] = Field(min_length=1, max_length=MAX_BULK)
+
+
+@router.post("/roles/{role_id}/invites/bulk", status_code=201, dependencies=[Depends(require_recruiter)])
+async def create_invites_bulk(role_id: uuid.UUID, body: BulkIn, db: Session) -> dict:
+    """One invite per candidate. A bad row is reported in `failed`, never dropped silently."""
+    if await db.get(Role, role_id) is None:
+        raise HTTPException(404, "Role not found.")
+    expires = (datetime.now(UTC) + INVITE_TTL).isoformat()
+    origin = _origin()
+    invites, failed, seen = [], [], set()
+    for row in body.candidates:
+        name = (row.candidate_name or "").strip()
+        email = (row.candidate_email or "").strip().lower() or None
+        if not name:
+            failed.append({"candidate_email": email, "reason": "A name is required."})
+            continue
+        if email and email in seen:
+            failed.append({"candidate_email": email, "reason": "Duplicate email in this list."})
+            continue
+        if email:
+            seen.add(email)
+        iv, token = _new_invite(role_id, name, email, expires)
+        db.add(iv)
+        invites.append(
+            {
+                "candidate_name": name,
+                "candidate_email": email,
+                "token": token,
+                "url": f"{origin}/i/{token}",
+                "expires_at": expires,
+            }
+        )
+    await db.commit()
+    return {"invites": invites, "failed": failed, "expires_at": expires}
 
 
 @router.get("/i/{token}")
