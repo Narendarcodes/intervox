@@ -69,3 +69,21 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 ---
 ## Project-specific
 See `AGENTS.md` for intervox rules. Spec: `DESIGN.md`. Work one task from `tasks.json` at a time.
+
+## Product rules (owner)
+No hardcoding
+• Never hardcode data the user sees or the app depends on: no mock or sample data, fake fallbacks (value || 42), placeholder names, invented stats, fake success responses, simulated saves (setTimeout), or test-shaped answers in runtime code.
+• Read values from the database, the API, config or env. If the real source isn't ready, show an honest empty or error state and tell me. Never fake it.
+• Mocks and fixtures belong in tests only.
+• Before saying a task is done, run Potemkin on your diff: uvx --from git+https://github.com/codesphere-u/potemkin potemkin . --diff HEAD --fail-on high. Fix every high or critical finding, or explain why it is a false positive.
+
+User-facing copy
+• Every word on screen is written for the end user (candidate or recruiter), never for the developer or an AI assistant.
+• Never show in the UI: MVP, mock, stub, demo mode, TODO, coming soon, wired to, backend, API, endpoint, webhook, model names (Mistral, Gnani, LiveKit), latency numbers, debug info, or explanations of how the app was built. Ops metrics belong on the recruiter ops page only, in plain words.
+• Use Copywise whenever you create or change text a person sees in the interface.
+• Never show a question count to the candidate.
+
+Way of working
+• Ponytail is on: the smallest change that works, reuse before adding.
+• For LiveKit code, check the LiveKit docs MCP and the LiveKit skills first. Never rely on memory for LiveKit APIs.
+• Tests first, small tickets, and report each acceptance check as PASSED, FAILED, NOT RUN or BLOCKED.
