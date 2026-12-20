@@ -165,7 +165,9 @@ async def join(
         raise HTTPException(409, "Please agree to the interview terms first.")  # M1
     state = dict(iv.state or {})
     room = state.get("room") or f"iv-{iv.id}"
-    if not state.get("dispatched_at"):  # A-6.4: one dispatch per interview
+    present = getattr(dispatcher, "agent_present", None)
+    stale = bool(state.get("dispatched_at")) and present is not None and not await present(room)
+    if not state.get("dispatched_at") or stale:  # A-6.4: one dispatch per interview, again only if Vox is gone
         await dispatcher.dispatch(room, {"interview_id": str(iv.id), "role_id": str(role.id)})
         state.update(room=room, dispatched_at=datetime.now(UTC).isoformat())
         iv.state = state

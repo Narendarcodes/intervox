@@ -19,6 +19,8 @@ def mistral_call(api_key: str, model: str, url: str = URL):
             "max_tokens": 120,
             "temperature": 0.2,
         }
+        if "gpt-oss" in model:  # reasoning model: its thinking counts against max_tokens
+            body.update(max_tokens=500, reasoning_effort="low")
         headers = {"Authorization": f"Bearer {api_key}"}
         async with aiohttp.ClientSession() as s, s.post(url, json=body, headers=headers) as r:
             if r.status != 200:

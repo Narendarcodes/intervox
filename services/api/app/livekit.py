@@ -46,5 +46,25 @@ class LiveKitDispatcher:
             await lk.aclose()
 
 
+    async def agent_present(self, room: str) -> bool:
+        """True when an agent participant is in the room (or a dispatch for it is pending)."""
+        lk = api.LiveKitAPI(
+            os.environ["LIVEKIT_URL"],
+            os.environ["LIVEKIT_API_KEY"],
+            os.environ["LIVEKIT_API_SECRET"],
+        )
+        try:
+            try:
+                res = await lk.room.list_participants(api.ListParticipantsRequest(room=room))
+            except api.TwirpError:
+                return False  # room gone: nobody is in it
+            return any(
+                p.kind == api.ParticipantInfo.Kind.AGENT or p.identity.startswith("agent")
+                for p in res.participants
+            )
+        finally:
+            await lk.aclose()
+
+
 def get_dispatcher() -> Dispatcher:
     return LiveKitDispatcher()

@@ -43,10 +43,15 @@ class Planner:
 
     def __init__(self, call, n_questions: int, timeout_s: float = 3.0):
         self.call, self.n, self.timeout_s = call, n_questions, timeout_s
+        self.resume = ""
+        self._asked: dict[int, list[str]] = {}
         self._nones = 0
 
     async def decide(self, *, question, criteria, answers, probes_left, over_budget, q_index=0):
-        msgs = planner_messages(question, criteria, answers, probes_left, over_budget)
+        asked = [question, *self._asked.get(q_index, [])]
+        msgs = planner_messages(
+            question, criteria, answers, probes_left, over_budget, self.resume, asked
+        )
         try:
             d = await asyncio.wait_for(self._two_tries(msgs, criteria, probes_left), self.timeout_s)
         except TimeoutError:
@@ -54,6 +59,8 @@ class Planner:
         except InvalidPlan as exc:
             return e.DecideFailed(f"invalid:{exc}")
         self._nones = self._nones + 1 if d.answer_quality == "none" else 0
+        if d.action == "probe":
+            self._asked.setdefault(q_index, []).append(d.followup)
         if d.action == "close" and self._nones < 2:
             d = e.Decided("next", "", d.covered_criteria, d.answer_quality)
         return d

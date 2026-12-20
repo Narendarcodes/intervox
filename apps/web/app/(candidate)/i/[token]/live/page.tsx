@@ -73,8 +73,11 @@ export default function LivePage({ params }: { params: Promise<{ token: string }
     let stream: MediaStream | null = null;
     let cancelled = false;
     const agentAttrs = (p: Participant) => isAgent(p) && setAttrs({ ...p.attributes });
+    let agentResolve: () => void = () => {};
+    const agentIn = new Promise<void>((res) => (agentResolve = res));
     const agentJoined = (p: Participant) => {
       if (!isAgent(p)) return;
+      agentResolve();
       agentAttrs(p);
       setAgentHere(true);
       setStarted((s) => s ?? Date.now()); // the clock starts when Vox joins, not on page load
@@ -95,6 +98,13 @@ export default function LivePage({ params }: { params: Promise<{ token: string }
         if (cancelled) return;
         if (self.current) self.current.srcObject = stream;
         await r.connect(j.livekit_url, j.token);
+        // Vox joins first: the candidate's mic and camera go live only once the agent is in the room
+        r.remoteParticipants.forEach(agentJoined);
+        await Promise.race([
+          agentIn,
+          new Promise((_, rej) => setTimeout(() => rej(new Error("agent did not join")), 60000)),
+        ]);
+        if (cancelled) return;
         const [audio] = stream.getAudioTracks();
         const [video] = stream.getVideoTracks();
         await r.localParticipant.publishTrack(audio, { source: Track.Source.Microphone });
@@ -127,6 +137,19 @@ export default function LivePage({ params }: { params: Promise<{ token: string }
   const say = (action: "repeat" | "end") =>
     void room.current?.localParticipant.publishData(control(action), { topic: "control", reliable: true });
 
+  // End works even if Vox never answers: tell the agent, then leave the room ourselves.
+  const [endedHere, setEndedHere] = useState(false);
+  const endNow = () => {
+    if (endedHere) return;
+    setEndedHere(true);
+    say("end");
+    setTimeout(() => {
+      const r = room.current;
+      r?.localParticipant.trackPublications.forEach((p) => p.track?.stop());
+      void r?.disconnect();
+    }, 1500);
+  };
+
   /** Mic/camera on-off. A deliberate toggle is not an incident (no strike); unexpected loss still is. */
   const toggle = (kind: "mic" | "camera") => {
     const r = room.current;
@@ -138,7 +161,13 @@ export default function LivePage({ params }: { params: Promise<{ token: string }
       void r.localParticipant.setMicrophoneEnabled(next);
     } else {
       setCamOn(next);
-      void r.localParticipant.setCameraEnabled(next);
+      void r.localParticipant.setCameraEnabled(next).then((pub) => {
+        const t = pub?.track?.mediaStreamTrack;
+        if (self.current) {
+          self.current.style.visibility = next ? "visible" : "hidden";
+          if (next && t) self.current.srcObject = new MediaStream([t]);
+        }
+      });
     }
   };
 
@@ -166,7 +195,7 @@ export default function LivePage({ params }: { params: Promise<{ token: string }
             <span className="live">LIVE</span>
             <span className="mono">{clock(elapsed)}</span>
           </span>
-          <button className="end" onClick={() => say("end")}>End interview</button>
+          <button className="end" onClick={endNow} disabled={endedHere}>End interview</button>
         </div>
       </header>
 
@@ -213,10 +242,10 @@ export default function LivePage({ params }: { params: Promise<{ token: string }
         </aside>
       </div>
 
-      {!agentHere && dropped === null && !ENDED.has(phase) && !error && (
+      {!agentHere && !endedHere && dropped === null && !ENDED.has(phase) && !error && (
         <div className="overlay">
           <div className="sheet">
-            <div style={{ color: "var(--forest)", marginBottom: 14 }}>
+            <div role="progressbar" aria-label="Waiting for Vox" style={{ color: "var(--forest)", marginBottom: 14 }}>
               <Icon name="loader" size={28} />
             </div>
             <h2>{started ? "Vox disconnected" : "Vox is joining…"}</h2>
@@ -242,7 +271,7 @@ export default function LivePage({ params }: { params: Promise<{ token: string }
           </div>
         </div>
       )}
-      {dropped !== null && !ENDED.has(phase) && (
+      {dropped !== null && !endedHere && !ENDED.has(phase) && (
         <div className="overlay">
           <div className="sheet">
             <div className="count">{clock(REJOIN_S - (now - dropped) / 1000)}<small>to rejoin</small></div>
@@ -251,7 +280,7 @@ export default function LivePage({ params }: { params: Promise<{ token: string }
           </div>
         </div>
       )}
-      {(ENDED.has(phase) || error) && (
+      {(ENDED.has(phase) || error || endedHere) && (
         <div className="overlay">
           <div className="sheet">
             <h2>{error ? "Connection problem" : phase === "completed" ? "That's the interview. Thank you." : "The interview has ended"}</h2>

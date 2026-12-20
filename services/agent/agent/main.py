@@ -4,6 +4,7 @@ Glue only; the logic is in runner/engine/planner/store/session_fx (unit-tested).
 Covered end to end by the live run (iv-4g)."""
 
 import asyncio
+import json
 import logging
 import os
 import time
@@ -15,8 +16,9 @@ from livekit.plugins import gnani, silero
 
 from agent import engine as e
 from agent.config import load
-from agent.llm import mistral_call
+from agent.llm import LLMError, mistral_call
 from agent.planner import Planner
+from agent.prompts import resume_question_messages
 from agent.runner import Runner
 from agent.session_fx import SessionFx, plan_from_row
 from agent.store import Store, dsn, room_interview_id
@@ -50,6 +52,21 @@ async def entrypoint(ctx: agents.JobContext) -> None:
         log.warning("refusing interview %s: no consent", iid)
         await pool.close()
         return
+    resume = (row.get("resume_text") or "").strip()
+    st = row.get("state") or {}
+    if resume and not st.get("resume_q") and not row["checkpoint"]:
+        crit = [c for q in (row["questions"] or []) for c in (q.get("criteria") or [])]
+        call = mistral_call(cfg.llm_api_key, cfg.llm_model, cfg.llm_url)
+        try:
+            raw = await asyncio.wait_for(
+                call(resume_question_messages(row.get("title") or "", crit, resume)), 8
+            )
+            rq = str(json.loads(raw).get("question") or "").strip()
+            if 5 <= len(rq.split()) <= 40:
+                await store.save_resume_question(rq)
+                row["state"] = {**st, "resume_q": rq}
+        except (TimeoutError, LLMError, ValueError, AttributeError) as exc:
+            log.warning("no resume question for %s: %s", iid, type(exc).__name__)
     try:
         plan = plan_from_row(row)
     except ValueError as exc:  # role has nothing to ask: say so and leave the room
@@ -77,6 +94,7 @@ async def entrypoint(ctx: agents.JobContext) -> None:
     planner = Planner(
         mistral_call(cfg.llm_api_key, cfg.llm_model, cfg.llm_url), len(plan.questions)
     )
+    planner.resume = resume
     fx = SessionFx(session, ctx.room.local_participant, store, planner, on_finish)
     t0 = time.monotonic()
     runner = Runner(plan, state, fx, lambda: int((time.monotonic() - t0) * 1000))

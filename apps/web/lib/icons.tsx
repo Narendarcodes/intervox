@@ -24,7 +24,7 @@ const P: Record<string, string[]> = {
 
 export function Icon({ name, size = 18 }: { name: keyof typeof P; size?: number }) {
   return (
-    <svg className="i" viewBox="0 0 24 24" style={{ width: size, height: size }} aria-hidden>
+    <svg className={name === "loader" ? "i i-spin" : "i"} viewBox="0 0 24 24" style={{ width: size, height: size }} aria-hidden>
       {P[name].map((d) => (
         <path key={d} d={d} />
       ))}

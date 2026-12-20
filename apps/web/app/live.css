@@ -56,3 +56,4 @@
 .chances b.used{background:var(--alert)}
 .bar10{height:4px;border-radius:4px;background:var(--line);margin-top:18px;overflow:hidden}
 .bar10 i{display:block;height:100%;background:var(--ink);transition:width .25s linear}
+

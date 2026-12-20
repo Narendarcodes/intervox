@@ -28,6 +28,10 @@ def plan_from_row(row: dict) -> e.Plan:
     qs = tuple(q for q in qs if q.text)
     if not qs:
         raise ValueError("role has no questions")
+    rq = ((row.get("state") or {}).get("resume_q") or "").strip()
+    if rq:
+        crit = tuple(dict.fromkeys(c for q in qs for c in q.criteria))[:4]
+        qs = (e.Question("resume", rq, crit, 1.0),) + qs
     return e.Plan(questions=qs, duration_s=int(row["duration_s"]))
 
 

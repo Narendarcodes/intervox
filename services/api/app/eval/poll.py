@@ -39,8 +39,8 @@ class JobRow:
         self.last_error = error
         await self.session.execute(
             text(
-                "update eval_jobs set attempts = :a, last_error = :e,"
-                " status = case when :e is null then 'done' else 'queued' end,"
+                "update eval_jobs set attempts = :a, last_error = cast(:e as text),"
+                " status = case when cast(:e as text) is null then 'done' else 'queued' end,"
                 " updated_at = now() where id = :id"
             ),
             {"a": self.attempts, "e": error, "id": self.id},
@@ -54,7 +54,7 @@ class JobRow:
         self.last_error = error
         await self.session.execute(
             text(
-                "update eval_jobs set status = 'failed', last_error = :e,"
+                "update eval_jobs set status = 'failed', last_error = cast(:e as text),"
                 " attempts = greatest(attempts, :a), updated_at = now() where id = :id"
             ),
             {"e": error, "a": MAX_ATTEMPTS, "id": self.id},

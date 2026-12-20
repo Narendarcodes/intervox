@@ -51,7 +51,7 @@ class Store:
     async def load(self) -> dict | None:
         """The interview with its role, or None. Callers refuse when consent_at is null."""
         row = await self.pool.fetchrow(
-            "SELECT i.candidate_name, i.consent_at, i.status, i.state, r.title, r.questions,"
+            "SELECT i.candidate_name, i.consent_at, i.status, i.state, i.resume_text, r.title, r.questions,"
             " r.duration_s FROM interviews i JOIN roles r ON r.id = i.role_id WHERE i.id = $1",
             self.id,
         )
@@ -63,6 +63,14 @@ class Store:
                 d[k] = json.loads(d[k])
         d["checkpoint"] = (d["state"] or {}).get("checkpoint")
         return d
+
+    async def save_resume_question(self, text: str) -> None:
+        await self.pool.execute(
+            "UPDATE interviews SET state = coalesce(state, '{}'::jsonb)"
+            " || jsonb_build_object('resume_q', $2::text) WHERE id = $1",
+            self.id,
+            text,
+        )
 
     async def checkpoint(self, data: dict) -> None:
         await self.pool.execute(
