@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { use, useEffect, useState } from "react";
+import { use, useCallback, useEffect, useState } from "react";
 
 import { ApiError, call } from "@/lib/api";
+import { saveDecision, type Decision } from "@/lib/recruiter";
 import { Icon } from "@/lib/icons";
 import { initials } from "@/lib/recruiter";
 import { clock, endText, eventText, isStrike, latency, type Detail } from "@/lib/scorecard";
+import { DECISION_CHOICES, decisionFor, mergeScores, scoreText } from "@/lib/scores";
 
 const fmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const ms = (x: number | null) => (x == null ? "—" : `${x} ms`);
@@ -17,12 +19,37 @@ export default function Scorecard({ params }: { params: Promise<{ id: string }> 
   const router = useRouter();
   const [d, setD] = useState<Detail | null>(null);
   const [error, setError] = useState("");
+  const [note, setNote] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [decisionError, setDecisionError] = useState("");
+
+  const reload = useCallback(
+    () =>
+      call<Detail>(`/interviews/${id}`)
+        .then(setD)
+        .catch((e) =>
+          e instanceof ApiError && e.status === 401 ? router.replace("/recruiter/sign-in") : setError(e.message),
+        ),
+    [id, router],
+  );
 
   useEffect(() => {
-    call<Detail>(`/interviews/${id}`)
-      .then(setD)
-      .catch((e) => (e instanceof ApiError && e.status === 401 ? router.replace("/recruiter/sign-in") : setError(e.message)));
-  }, [id, router]);
+    reload();
+  }, [reload]);
+
+  async function decide(choice: Decision) {
+    if (!choice) return;
+    setSaving(true);
+    setDecisionError("");
+    try {
+      await saveDecision(id, choice, note.trim());
+      await reload();
+    } catch (e) {
+      setDecisionError(e instanceof Error ? e.message : "Something went wrong.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   if (error) return <div className="note alert">{error}</div>;
   if (!d) return <div className="sk" style={{ width: 240, height: 34 }} />;
@@ -51,22 +78,89 @@ export default function Scorecard({ params }: { params: Promise<{ id: string }> 
             </p>
           </div>
         </div>
-        {scored ? (
-          <span className="chip cur mono">{d.evaluation!.weighted_score!.toFixed(1)} · {d.evaluation!.assessed_count} of {iv.criteria.length} assessed</span>
-        ) : (
-          <span className="chip">Not scored yet</span>
-        )}
+        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+          {scored ? (
+            <span className="chip cur mono">{d.evaluation!.weighted_score!.toFixed(1)} · {d.evaluation!.assessed_count} of {iv.criteria.length} assessed</span>
+          ) : (
+            <span className="chip">Not scored yet</span>
+          )}
+          <Link className="btn ghost sm" href={`/recruiter/ops/${id}`}>
+            How it ran
+          </Link>
+        </div>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 400px", gap: 28, alignItems: "start" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <section className="card" style={{ padding: 20 }}>
             <h2 style={{ marginBottom: 12 }}>Criteria</h2>
-            {iv.criteria.map((c) => (
-              <div key={c.id} style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", borderTop: "1px solid var(--line)" }}>
-                <span>{c.name}</span>
-                <span className="meta">Not scored yet</span>
+            {mergeScores(iv.criteria, d.evaluation?.scores).map((row) => (
+              <div key={row.id} style={{ padding: "12px 0", borderTop: "1px solid var(--line)" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
+                  <span>{row.name}</span>
+                  <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                    {row.low && <span className="chip line"><Icon name="x" size={12} />Low confidence</span>}
+                    <span className={row.assessed ? "mono" : "meta"} style={{ fontWeight: row.assessed ? 500 : undefined }}>
+                      {scoreText(row.score)}
+                    </span>
+                  </span>
+                </div>
+                {row.score?.rationale && <p className="body" style={{ marginTop: 6 }}>{row.score.rationale}</p>}
+                {(row.score?.evidence ?? []).map((q) => (
+                  <blockquote key={`${q.turn_seq}-${q.quote}`} style={{ margin: "8px 0 0", paddingLeft: 12, borderLeft: "2px solid var(--mint)", color: "var(--ink-2)", fontSize: 13.5, lineHeight: "20px" }}>
+                    “{q.quote}” <span className="meta mono">turn {q.turn_seq}</span>
+                  </blockquote>
+                ))}
               </div>
             ))}
+          </section>
+          <section className="card" style={{ padding: 20 }}>
+            <h2 style={{ marginBottom: 12 }}>Your decision</h2>
+            {(() => {
+              const made = decisionFor(d.evaluation?.decision ?? null);
+              if (made) {
+                return (
+                  <>
+                    <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                      <span className={`chip ${made.tone}`}>{made.label}</span>
+                      <span className="meta">
+                        {d.evaluation?.decided_at ? fmt.format(new Date(d.evaluation.decided_at)) : ""}
+                      </span>
+                    </div>
+                    {d.evaluation?.decision_note && <p className="body" style={{ marginTop: 10 }}>{d.evaluation.decision_note}</p>}
+                    <p className="meta" style={{ marginTop: 10 }}>A decision is recorded once and cannot be changed here.</p>
+                  </>
+                );
+              }
+              return (
+                <>
+                  <p className="body">Your call. The score informs it; it never makes it.</p>
+                  <textarea
+                    className="input"
+                    rows={3}
+                    placeholder="Note for your records (optional)"
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    style={{ marginTop: 12 }}
+                    disabled={!scored || saving}
+                  />
+                  <div style={{ display: "flex", gap: 10, marginTop: 12 }}>
+                    {DECISION_CHOICES.map((c) => (
+                      <button
+                        key={c.value}
+                        className={c.value === "advance" ? "btn" : "btn ghost"}
+                        style={{ width: "auto", padding: "0 18px" }}
+                        disabled={!scored || saving}
+                        onClick={() => decide(c.value)}
+                      >
+                        {c.label}
+                      </button>
+                    ))}
+                  </div>
+                  {!scored && <p className="meta" style={{ marginTop: 10 }}>Available once the interview is scored.</p>}
+                  {decisionError && <div className="note alert" style={{ marginTop: 12 }}>{decisionError}</div>}
+                </>
+              );
+            })()}
           </section>
           <section className="card" style={{ padding: 20 }}>
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 12 }}>

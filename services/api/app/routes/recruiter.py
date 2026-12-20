@@ -1,16 +1,24 @@
 """Recruiter routes (iv-8a, iv-8b): interviews list and detail, roles. Every route needs the ADR-006 session."""
 
 import uuid
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, StringConstraints, model_validator
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import require_recruiter
 from app.db import get_session
-from app.models.tables import Evaluation, Interview, Role, SessionEvent, Turn, TurnMetrics
+from app.models.tables import (
+    Evaluation,
+    Interview,
+    InterviewMetrics,
+    Role,
+    SessionEvent,
+    Turn,
+    TurnMetrics,
+)
 
 router = APIRouter(dependencies=[Depends(require_recruiter)])
 Session = Annotated[AsyncSession, Depends(get_session)]
@@ -194,8 +202,70 @@ async def interview_detail(interview_id: uuid.UUID, db: Session) -> dict:
             "assessed_count": ev.assessed_count,
             "scores": ev.scores,
             "summary": ev.summary,
+            "flags": ev.flags,
+            "consistency": ev.consistency,
             "decision": ev.decision,
+            "decision_note": ev.decision_note,
+            "decided_at": _iso(ev.decided_at),
         },
+    }
+
+
+# --- iv-8d: the human decision and the ops metrics -------------------------------------
+
+DECISIONS = ("advance", "hold", "reject")
+
+
+class DecisionIn(BaseModel):
+    decision: Literal["advance", "hold", "reject"]
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] = ""
+
+
+@router.post("/interviews/{interview_id}/decision", status_code=201)
+async def save_decision(interview_id: uuid.UUID, body: DecisionIn, db: Session) -> dict:
+    """The human decision. Saved once; a second save is 409 (AC-8.4).
+
+    The score never moves here: a decision records what the recruiter chose, it does not
+    alter the evaluation.
+    """
+    ev = (
+        await db.execute(select(Evaluation).where(Evaluation.interview_id == interview_id))
+    ).scalar_one_or_none()
+    if ev is None:
+        raise HTTPException(404, "Interview not found or not evaluated yet.")
+    if ev.decision is not None:
+        raise HTTPException(409, "A decision has already been recorded for this interview.")
+
+    ev.decision = body.decision
+    ev.decision_note = body.note or None
+    ev.decided_at = func.now()
+    await db.commit()
+    await db.refresh(ev)
+    return {
+        "decision": ev.decision,
+        "decision_note": ev.decision_note,
+        "decided_at": _iso(ev.decided_at),
+    }
+
+
+@router.get("/interviews/{interview_id}/metrics")
+async def interview_metrics(interview_id: uuid.UUID, db: Session) -> dict:
+    """Ops metrics for one interview (AC-8.5). 404 until the evaluator has computed them."""
+    iv = (
+        await db.execute(select(Interview.id).where(Interview.id == interview_id))
+    ).scalar_one_or_none()
+    if iv is None:
+        raise HTTPException(404, "Interview not found.")
+    m = (
+        await db.execute(
+            select(InterviewMetrics).where(InterviewMetrics.interview_id == interview_id)
+        )
+    ).scalar_one_or_none()
+    if m is None:
+        raise HTTPException(404, "Metrics are not ready for this interview yet.")
+    return {
+        "computed_at": _iso(m.computed_at),
+        **{k: getattr(m, k) for k in METRIC_COLUMNS},
     }
 
 
@@ -204,3 +274,9 @@ METRIC_KEYS = (
     "stt_confidence",
 )  # fmt: skip
 NOT_STRIKES = {"strike_fixed", "strike_timeout"}
+METRIC_COLUMNS = (
+    "e2e_p50_ms", "e2e_p95_ms", "over_budget_turns", "talk_ratio", "dead_air_count",
+    "dead_air_ms", "interruptions", "reconnects", "strikes", "questions_planned",
+    "questions_asked", "probes_total", "criteria_covered", "answer_words_avg", "wpm",
+    "time_used_ratio",
+)  # fmt: skip

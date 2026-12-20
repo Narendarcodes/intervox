@@ -67,3 +67,33 @@ export function when(r: Row): string {
 
 export const initials = (n: string) =>
   n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
+
+export type Decision = "advance" | "hold" | "reject";
+
+export const saveDecision = (id: string, decision: Decision, note: string) =>
+  call<{ decision: string; decision_note: string | null; decided_at: string }>(
+    `/interviews/${id}/decision`,
+    json("POST", { decision, note }),
+  );
+
+export const getMetrics = (id: string) => call<OpsMetrics>(`/interviews/${id}/metrics`);
+
+export type OpsMetrics = {
+  computed_at: string;
+  e2e_p50_ms: number | null;
+  e2e_p95_ms: number | null;
+  over_budget_turns: number | null;
+  talk_ratio: number | null;
+  dead_air_count: number | null;
+  dead_air_ms: number | null;
+  interruptions: number | null;
+  reconnects: number | null;
+  strikes: number | null;
+  questions_planned: number | null;
+  questions_asked: number | null;
+  probes_total: number | null;
+  criteria_covered: string[] | null;
+  answer_words_avg: number | null;
+  wpm: number | null;
+  time_used_ratio: number | null;
+};

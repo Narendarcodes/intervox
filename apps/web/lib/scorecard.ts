@@ -1,16 +1,27 @@
 // r3 scorecard helpers (iv-8d): pure, so the page stays thin.
+import type { CriterionScore } from "./scores";
+
 export type Metrics = { e2e_ms: number | null; stt_ms: number | null; llm_ttft_ms: number | null; tts_ttfb_ms: number | null };
 export type Turn = { seq: number; speaker: "agent" | "candidate"; text: string; interrupted: boolean; metrics: Metrics | null };
 export type Event = { kind: string; at: string; detail: Record<string, unknown> | null };
 export type Detail = {
   interview: {
     id: string; candidate_name: string; status: string; end_reason: string | null; started_at: string | null;
-    ended_at: string | null; duration_s: number | null; role_title: string; criteria: { id: string; name: string }[];
+    ended_at: string | null; duration_s: number | null; role_title: string; criteria: { id: string; name: string; weight?: number }[];
   };
   turns: Turn[];
   session_events: Event[];
   strikes: number;
-  evaluation: { weighted_score: number | null; assessed_count: number | null } | null;
+  evaluation: {
+    weighted_score: number | null;
+    assessed_count: number | null;
+    scores: CriterionScore[];
+    summary: string | null;
+    flags: Record<string, unknown> | null;
+    decision: string | null;
+    decision_note: string | null;
+    decided_at: string | null;
+  } | null;
 }; // fmt: skip
 
 /** Nearest-rank percentile; null when there is nothing measured. */
