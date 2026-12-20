@@ -1,19 +1,12 @@
 """interview_metrics row (AC-7.7).
 
 The formulas live in `services/agent/agent/metrics_math.py` and are covered by the
-agent's tests, so this module only adapts rows to them. `metrics_math` is pure
-standard library with no LiveKit import, so importing it here is safe; the path is
-added once at import time and never mutated afterwards.
+agent's tests. The API keeps an identical copy in `app/eval/metrics_math.py`
+(pure standard library) so its image builds from services/api alone; this module
+only adapts rows to it.
 """
 
-import sys
-from pathlib import Path
-
-_AGENT = Path(__file__).resolve().parents[3] / "agent"
-if str(_AGENT) not in sys.path:
-    sys.path.insert(0, str(_AGENT))
-
-from agent.metrics_math import (
+from app.eval.metrics_math import (
     Turn,
     answer_words_avg,
     count_events,
