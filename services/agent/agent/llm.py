@@ -1,4 +1,5 @@
-"""Mistral chat completions in JSON mode over aiohttp. The key is never logged or raised."""
+"""Chat completions in JSON mode over aiohttp (Mistral, Groq or any OpenAI-compatible
+endpoint; the URL comes from config). The key is never logged or raised."""
 
 import aiohttp
 
@@ -21,7 +22,7 @@ def mistral_call(api_key: str, model: str, url: str = URL):
         headers = {"Authorization": f"Bearer {api_key}"}
         async with aiohttp.ClientSession() as s, s.post(url, json=body, headers=headers) as r:
             if r.status != 200:
-                raise LLMError(f"mistral http {r.status}")
+                raise LLMError(f"llm http {r.status}")
             data = await r.json()
         return data["choices"][0]["message"]["content"]
 

@@ -41,9 +41,22 @@ def test_blank_key_counts_as_missing():
         load({**FULL, "GNANI_API_KEY": "  "})
 
 
-def test_only_mistral_provider():
+def test_unknown_provider_fails():
     with pytest.raises(ConfigError, match="LLM_PROVIDER"):
         load({**FULL, "LLM_PROVIDER": "openai"})
+
+
+def test_groq_provider_sets_its_url():
+    cfg = load({**FULL, "LLM_PROVIDER": "groq"})
+    assert cfg.llm_url == "https://api.groq.com/openai/v1/chat/completions"
+
+
+def test_llm_url_overrides_the_provider_default():
+    cfg = load(
+        {**FULL, "LLM_PROVIDER": "groq", "LLM_URL": "https://llm.example/v1/chat/completions"}
+    )
+    assert cfg.llm_url == "https://llm.example/v1/chat/completions"
+    assert load(FULL).llm_url == "https://api.mistral.ai/v1/chat/completions"
 
 
 def test_repr_and_errors_never_show_values():

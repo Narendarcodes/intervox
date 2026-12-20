@@ -165,9 +165,12 @@ def _summary(run_a: list[dict], run_b: list[dict]) -> str:
     return ""
 
 
-def mistral_call(api_key: str, model: str, url: str = "https://api.mistral.ai/v1/chat/completions"):
-    """The production port: Mistral JSON mode, temperature 0 (ADR-005)."""
+def mistral_call(api_key: str, model: str, url: str | None = None):
+    """The production port: JSON mode, temperature 0 (ADR-005). LLM_URL overrides the
+    endpoint (Groq or any OpenAI-compatible provider); default is Mistral."""
     import httpx
+
+    url = url or os.environ.get("LLM_URL") or "https://api.mistral.ai/v1/chat/completions"
 
     def call(messages: list[dict]) -> str:
         body = {
@@ -180,7 +183,7 @@ def mistral_call(api_key: str, model: str, url: str = "https://api.mistral.ai/v1
         with httpx.Client(timeout=90) as client:
             r = client.post(url, json=body, headers={"Authorization": f"Bearer {api_key}"})
         if r.status_code != 200:
-            raise RuntimeError(f"mistral http {r.status_code}")
+            raise RuntimeError(f"llm http {r.status_code}")
         return r.json()["choices"][0]["message"]["content"]
 
     return call

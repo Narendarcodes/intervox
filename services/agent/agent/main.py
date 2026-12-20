@@ -73,7 +73,9 @@ async def entrypoint(ctx: agents.JobContext) -> None:
         log.info("interview %s finished: %s", iid, reason)
         stop.set()
 
-    planner = Planner(mistral_call(cfg.llm_api_key, cfg.llm_model), len(plan.questions))
+    planner = Planner(
+        mistral_call(cfg.llm_api_key, cfg.llm_model, cfg.llm_url), len(plan.questions)
+    )
     fx = SessionFx(session, ctx.room.local_participant, store, planner, on_finish)
     t0 = time.monotonic()
     runner = Runner(plan, state, fx, lambda: int((time.monotonic() - t0) * 1000))

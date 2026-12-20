@@ -14,6 +14,12 @@ REQUIRED = (
     "DATABASE_URL",
 )
 
+# OpenAI-compatible chat/completions endpoints. LLM_URL overrides the provider default.
+PROVIDER_URLS = {
+    "mistral": "https://api.mistral.ai/v1/chat/completions",
+    "groq": "https://api.groq.com/openai/v1/chat/completions",
+}
+
 
 class ConfigError(RuntimeError):
     pass
@@ -25,6 +31,7 @@ class Config:
     gnani_api_key: str = field(repr=False)
     llm_api_key: str = field(repr=False)
     database_url: str = field(repr=False)
+    llm_url: str = PROVIDER_URLS["mistral"]
     agent_name: str = "intervox"
     llm_model: str = "mistral-small-latest"
 
@@ -33,13 +40,15 @@ def load(env: Mapping[str, str] = os.environ) -> Config:
     missing = [k for k in REQUIRED if not env.get(k, "").strip()]
     if missing:
         raise ConfigError("missing env: " + ", ".join(missing))
-    if env["LLM_PROVIDER"] != "mistral":
-        raise ConfigError("LLM_PROVIDER must be 'mistral'")
+    provider = env["LLM_PROVIDER"]
+    if provider not in PROVIDER_URLS:
+        raise ConfigError("LLM_PROVIDER must be one of: " + ", ".join(PROVIDER_URLS))
     return Config(
         livekit_url=env["LIVEKIT_URL"],
         gnani_api_key=env["GNANI_API_KEY"],
         llm_api_key=env["LLM_API_KEY"],
         database_url=env["DATABASE_URL"],
+        llm_url=env.get("LLM_URL") or PROVIDER_URLS[provider],
         agent_name=env.get("AGENT_NAME") or "intervox",
         llm_model=env.get("LLM_MODEL") or "mistral-small-latest",
     )

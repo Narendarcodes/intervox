@@ -125,9 +125,12 @@ class SuggestIn(BaseModel):
     jd: str = Field(min_length=1, max_length=20000)
 
 
-def mistral_call(api_key: str, model: str, url: str = "https://api.mistral.ai/v1/chat/completions"):
-    """Production port; tests override `suggest.llm_call` with a fake."""
+def mistral_call(api_key: str, model: str, url: str | None = None):
+    """Production port; tests override `suggest.llm_call` with a fake. LLM_URL overrides
+    the endpoint (Groq or any OpenAI-compatible provider); default is Mistral."""
     import httpx
+
+    url = url or os.environ.get("LLM_URL") or "https://api.mistral.ai/v1/chat/completions"
 
     def call(messages: list[dict]) -> str:
         body = {
@@ -140,7 +143,7 @@ def mistral_call(api_key: str, model: str, url: str = "https://api.mistral.ai/v1
         with httpx.Client(timeout=60) as client:
             r = client.post(url, json=body, headers={"Authorization": f"Bearer {api_key}"})
         if r.status_code != 200:
-            raise RuntimeError(f"mistral http {r.status_code}")
+            raise RuntimeError(f"llm http {r.status_code}")
         return r.json()["choices"][0]["message"]["content"]
 
     return call
