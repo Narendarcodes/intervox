@@ -22,6 +22,10 @@ services:
     command: --dev --bind 0.0.0.0
     environment:
       LIVEKIT_KEYS: "devkey: secretdevkeyatleast32characterslong"
+      # Advertise localhost to clients: the container's own IP (172.x) is unreachable
+      # from a browser on the Docker host, so WebRTC ICE would never connect.
+      # (v1.9.1 takes this as NODE_IP / --node-ip; LIVEKIT_RTC_UDP_IP is a no-op here.)
+      NODE_IP: "127.0.0.1"
     ports:
       - "7880:7880"     # websocket / http
       - "7881:7881"     # rtc over tcp (fallback when udp is blocked)

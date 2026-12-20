@@ -15,3 +15,4 @@ apps/web/playwright-report/
 # local dev launcher state
 .dev-logs/
 .dev-pids/
+.env.local-livekit

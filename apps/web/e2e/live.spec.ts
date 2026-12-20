@@ -4,12 +4,14 @@ import { mkdirSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { expect, test } from "@playwright/test";
 
+import { AGENT_PYTHON } from "./agent-python";
+
 const LK = process.env.LIVEKIT_URL ?? "";
 test.skip(!LK || !process.env.LIVEKIT_API_KEY, "needs a LiveKit server and keys");
 const SHOTS = process.env.AC_4F_DIR ?? "test-results";
 
 test("c3: agent state, captions, strike sheet, repeat and end over LiveKit", async ({ page }) => {
-  const agent = spawn("../../services/agent/.venv/bin/python", ["e2e/fake_agent.py"], {
+  const agent = spawn(AGENT_PYTHON, ["e2e/fake_agent.py"], {
     env: { ...process.env, FAKE_AGENT_LIVE: "1" },
     stdio: ["ignore", "pipe", "inherit"],
   });

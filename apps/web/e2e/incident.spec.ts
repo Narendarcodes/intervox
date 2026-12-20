@@ -4,13 +4,15 @@ import { createInterface } from "node:readline";
 import { buildSync } from "esbuild";
 import { expect, test } from "@playwright/test";
 
+import { AGENT_PYTHON } from "./agent-python";
+
 const LK = process.env.LIVEKIT_URL ?? "";
 test.skip(!LK || !process.env.LIVEKIT_API_KEY, "needs a LiveKit server and keys");
 
 type Incident = { kind: string; on: boolean; t: number };
 
 test("tab and camera incidents reach the agent", async ({ page }) => {
-  const agent = spawn("../../services/agent/.venv/bin/python", ["e2e/fake_agent.py"], {
+  const agent = spawn(AGENT_PYTHON, ["e2e/fake_agent.py"], {
     env: process.env,
     stdio: ["ignore", "pipe", "inherit"],
   });

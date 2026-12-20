@@ -34,7 +34,10 @@ def ctx():
     from app.main import app as fastapi_app
 
     with TestClient(fastapi_app, base_url=ORIGIN, headers={"X-Forwarded-For": "10.11.0.1"}) as c:
-        assert c.post("/auth/session", json={"passcode": PASS}, headers={"Origin": ORIGIN}).status_code == 204
+        assert (
+            c.post("/auth/session", json={"passcode": PASS}, headers={"Origin": ORIGIN}).status_code
+            == 204
+        )
         from tests.test_migrations import q
 
         role = uuid.uuid4()
@@ -48,7 +51,9 @@ def ctx():
 
 
 def _bulk(c, role, rows, origin=ORIGIN):
-    return c.post(f"/roles/{role}/invites/bulk", json={"candidates": rows}, headers={"Origin": origin})
+    return c.post(
+        f"/roles/{role}/invites/bulk", json={"candidates": rows}, headers={"Origin": origin}
+    )
 
 
 def test_creates_one_invite_per_row(ctx) -> None:
@@ -64,14 +69,19 @@ def test_creates_one_invite_per_row(ctx) -> None:
     assert r.status_code == 201, r.text
     body = r.json()
     assert len(body["invites"]) == 2
-    assert {i["candidate_email"] for i in body["invites"]} == {"asha@example.com", "ravi@example.com"}
+    assert {i["candidate_email"] for i in body["invites"]} == {
+        "asha@example.com",
+        "ravi@example.com",
+    }
     assert all(i["url"].endswith(i["token"]) for i in body["invites"])
     assert body["failed"] == []
 
 
 def test_link_is_live_and_carries_the_role(ctx) -> None:
     c, role = ctx
-    inv = _bulk(c, role, [{"candidate_name": "Live One", "candidate_email": "live@example.com"}]).json()["invites"][0]
+    inv = _bulk(
+        c, role, [{"candidate_name": "Live One", "candidate_email": "live@example.com"}]
+    ).json()["invites"][0]
     r = c.get(f"/i/{inv['token']}")
     assert r.status_code == 200
     assert r.json()["role_title"] == "Bulk Role"
@@ -135,7 +145,12 @@ def test_needs_a_session(ctx) -> None:
 
 def test_cross_origin_rejected(ctx) -> None:
     c, role = ctx
-    r = _bulk(c, role, [{"candidate_name": "X", "candidate_email": "x@example.com"}], origin="https://evil.example")
+    r = _bulk(
+        c,
+        role,
+        [{"candidate_name": "X", "candidate_email": "x@example.com"}],
+        origin="https://evil.example",
+    )
     assert r.status_code == 403
 
 
