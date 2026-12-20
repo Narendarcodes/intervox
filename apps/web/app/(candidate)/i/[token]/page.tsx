@@ -8,8 +8,8 @@ import { Icon } from "@/lib/icons";
 
 const RULES = [
   { icon: "monitor", head: "Stay on this tab.", text: "Switching to another tab or app pauses the interview." },
-  { icon: "mic", head: "Keep your microphone on.", text: "If it turns off, the interview pauses." },
-  { icon: "video", head: "Keep your camera on.", text: "If it turns off, the interview pauses." },
+  { icon: "mic", head: "Keep your microphone on.", text: "If it stops unexpectedly, the interview pauses." },
+  { icon: "video", head: "Keep your camera on.", text: "If it stops unexpectedly, the interview pauses." },
 ] as const;
 
 export default function InvitePage({ params }: { params: Promise<{ token: string }> }) {
@@ -97,9 +97,10 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
           ))}
         </div>
         <p className="meta" style={{ fontSize: 13, lineHeight: "19px", marginTop: 14 }}>
-          You get 10 seconds to fix it, then Vox repeats the question. After three pauses, the
-          interview ends. If your internet drops, that doesn&apos;t count, and you can rejoin within
-          10 minutes.
+          If your tab, camera or microphone drops, you have 10 seconds to fix it. Fix it in
+          time and Vox repeats the question. Miss the window and the interview ends. Three
+          drops end it either way. If your internet drops, that doesn&apos;t count, and you can
+          rejoin within 10 minutes.
         </p>
         <div className="hr" style={{ margin: "24px 0" }} />
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, border: `1px ${file ? "solid" : "dashed"} var(--line)`, borderRadius: "var(--r-md)", padding: "14px 16px" }}>

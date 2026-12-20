@@ -40,6 +40,7 @@
 .ctl.lost{color:var(--alert)}
 .ctl svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .ctl.on .ic{background:var(--mint-2);border-color:var(--mint)}
+.ctl.off .ic{opacity:.55}
 .side{display:flex;flex-direction:column;gap:16px;min-height:0}
 .qcard{border-radius:var(--r-lg);background:var(--forest);color:#fff;padding:22px 22px 20px}
 .qhead{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:rgba(255,255,255,.7)}

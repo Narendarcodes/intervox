@@ -20,13 +20,19 @@ export function publishIncident(room: DataRoom): (m: Incident) => void {
   };
 }
 
-export function watchStrikes(media: Media, send: (m: Incident) => void): () => void {
+export function watchStrikes(
+  media: Media,
+  send: (m: Incident) => void,
+  opts?: { deliberate?: (kind: StrikeKind) => boolean },
+): () => void {
   const state: Record<StrikeKind, boolean> = { tab_hidden: false, mic_lost: false, camera_lost: false };
   const cleanups: Array<() => void> = [];
   let active = true;
 
   const emit = (kind: StrikeKind, on: boolean) => {
     if (!active || state[kind] === on) return;
+    // A mute the candidate toggled on purpose is not an incident; only unexpected loss is.
+    if (opts?.deliberate?.(kind)) return;
     state[kind] = on;
     send({ kind, on, t: Date.now() });
   };

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { use, useCallback, useEffect, useRef, useState } from "react";
 
 import { getInvite, join, minutes, type Invite } from "@/lib/api";
+import { enterFullscreen } from "@/lib/live";
 import { barsFor, rmsDb, smooth } from "@/lib/meter";
 import { Icon } from "@/lib/icons";
 
@@ -93,6 +94,9 @@ export default function CheckPage({ params }: { params: Promise<{ token: string 
   async function begin() {
     setStarting(true);
     setError("");
+    // Fullscreen must be requested inside this click; the client-side navigation to the
+    // live page keeps it. Consent was already taken on the invite page before this.
+    enterFullscreen();
     try {
       const j = await join(token);
       sessionStorage.setItem(`iv:${token}`, JSON.stringify(j));

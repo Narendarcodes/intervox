@@ -52,17 +52,25 @@ export function chipFor(agentState?: string, prompt?: Prompt | null): string {
 export const STRIKE_COPY: Record<StrikeKind, { title: string; body: string }> = {
   tab_hidden: {
     title: "Come back to the interview tab",
-    body: "The interview is paused and your clock has stopped. Return within 10 seconds and Vox will repeat the question.",
+    body: "The interview is paused and your clock has stopped. Return within 10 seconds and Vox will repeat the question. If you don't, the interview ends.",
   },
   mic_lost: {
     title: "Your microphone stopped",
-    body: "Allow the mic again or plug it back in within 10 seconds. Vox will repeat the question.",
+    body: "Allow the mic again or plug it back in within 10 seconds and Vox will repeat the question. If you don't, the interview ends.",
   },
   camera_lost: {
     title: "Your camera stopped",
-    body: "Turn your camera back on within 10 seconds. Vox will repeat the question.",
+    body: "Turn your camera back on within 10 seconds and Vox will repeat the question. If you don't, the interview ends.",
   },
 };
+
+/** Browser fullscreen only works inside a user gesture; a denial (no gesture yet) is fine. */
+export function enterFullscreen(): void {
+  const el = document.documentElement;
+  if (!document.fullscreenElement && el.requestFullscreen) {
+    el.requestFullscreen().catch(() => {});
+  }
+}
 
 /** Reliable payload for data topic "control". */
 export const control = (action: "repeat" | "end") => new TextEncoder().encode(JSON.stringify({ action }));

@@ -2,7 +2,7 @@
 // AC-6.6: watchStrikes emits on/off for tab hidden, mic lost, camera lost; never on window blur.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { publishIncident, watchStrikes, type Incident } from "./strikes";
+import { publishIncident, watchStrikes, type Incident, type StrikeKind } from "./strikes";
 
 class FakeTrack extends EventTarget {
   readyState: MediaStreamTrackState = "live";
@@ -83,6 +83,27 @@ describe("watchStrikes", () => {
     setHidden(true);
     audio.dispatchEvent(new Event("mute"));
     expect(sent).toEqual([]);
+  });
+
+  it("a deliberate mute is not an incident; unexpected loss still is", async () => {
+    stop(); // replace the default watcher with one that knows about deliberate toggles
+    const deliberate: Record<StrikeKind, boolean> = { tab_hidden: false, mic_lost: true, camera_lost: false };
+    sent = [];
+    stop = watchStrikes(
+      { audio: audio as unknown as MediaStreamTrack, video: video as unknown as MediaStreamTrack },
+      (m) => sent.push(m),
+      { deliberate: (kind) => deliberate[kind] },
+    );
+    await Promise.resolve();
+    audio.dispatchEvent(new Event("mute")); // candidate muted on purpose: suppressed
+    expect(sent).toEqual([]);
+    deliberate.mic_lost = false; // candidate unmutes
+    audio.dispatchEvent(new Event("unmute"));
+    expect(sent).toEqual([]); // state never went true, so nothing to clear
+    audio.dispatchEvent(new Event("mute")); // now the loss is unexpected: it fires
+    expect(kinds()).toEqual(["mic_lost:true"]);
+    video.dispatchEvent(new Event("mute")); // camera was never deliberate
+    expect(kinds()).toEqual(["mic_lost:true", "camera_lost:true"]);
   });
 });
 

@@ -7,11 +7,13 @@ import { useRouter } from "next/navigation";
 import { use, useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { getInvite, minutes, type Invite, type Join } from "@/lib/api";
+import { Icon } from "@/lib/icons";
 import {
   chipFor,
   clock,
   control,
   ENDED,
+  enterFullscreen,
   MAX_STRIKES,
   parsePrompt,
   parseStrike,
@@ -33,16 +35,33 @@ export default function LivePage({ params }: { params: Promise<{ token: string }
   const [dropped, setDropped] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [now, setNow] = useState(() => Date.now());
-  const [started] = useState(() => Date.now());
+  const [started, setStarted] = useState<number | null>(null);
+  const [agentHere, setAgentHere] = useState(false);
+  const [micOn, setMicOn] = useState(true);
+  const [camOn, setCamOn] = useState(true);
   const [strikeAt, setStrikeAt] = useState(0);
   const room = useRef<Room | null>(null);
   const self = useRef<HTMLVideoElement>(null);
+  // User-toggled mutes are deliberate, not incidents: the strike watcher asks this ref.
+  const deliberate = useRef<Record<StrikeKind, boolean>>({ tab_hidden: false, mic_lost: false, camera_lost: false });
 
   useEffect(() => {
     getInvite(token).then(setInvite).catch(() => undefined);
     const id = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(id);
   }, [token]);
+
+  // Fullscreen fallback for reloads and direct links: the first interaction on this page
+  // enters fullscreen (browsers require a gesture). Once per page load; Esc still works.
+  useEffect(() => {
+    if (document.fullscreenElement) return;
+    const enter = () => {
+      enterFullscreen();
+      window.removeEventListener("pointerdown", enter);
+    };
+    window.addEventListener("pointerdown", enter);
+    return () => window.removeEventListener("pointerdown", enter);
+  }, []);
 
   useEffect(() => {
     const raw = sessionStorage.getItem(`iv:${token}`);
@@ -54,8 +73,15 @@ export default function LivePage({ params }: { params: Promise<{ token: string }
     let stream: MediaStream | null = null;
     let cancelled = false;
     const agentAttrs = (p: Participant) => isAgent(p) && setAttrs({ ...p.attributes });
+    const agentJoined = (p: Participant) => {
+      if (!isAgent(p)) return;
+      agentAttrs(p);
+      setAgentHere(true);
+      setStarted((s) => s ?? Date.now()); // the clock starts when Vox joins, not on page load
+    };
     r.on(RoomEvent.ParticipantAttributesChanged, (_c, p) => agentAttrs(p))
-      .on(RoomEvent.ParticipantConnected, agentAttrs)
+      .on(RoomEvent.ParticipantConnected, agentJoined)
+      .on(RoomEvent.ParticipantDisconnected, (p) => isAgent(p) && setAgentHere(false))
       .on(RoomEvent.TrackSubscribed, (t: RemoteTrack) => {
         if (t.kind === Track.Kind.Audio) document.body.appendChild(t.attach());
       })
@@ -74,11 +100,15 @@ export default function LivePage({ params }: { params: Promise<{ token: string }
         await r.localParticipant.publishTrack(audio, { source: Track.Source.Microphone });
         await r.localParticipant.publishTrack(video, { source: Track.Source.Camera });
         const send = publishIncident(r);
-        stopStrikes = watchStrikes({ audio, video }, (m) => {
-          setLost((l) => ({ ...l, [m.kind]: m.on }));
-          send(m);
-        });
-        r.remoteParticipants.forEach(agentAttrs);
+        stopStrikes = watchStrikes(
+          { audio, video },
+          (m) => {
+            setLost((l) => ({ ...l, [m.kind]: m.on }));
+            send(m);
+          },
+          { deliberate: (kind) => deliberate.current[kind] },
+        );
+        r.remoteParticipants.forEach(agentJoined);
         void r.startAudio();
       } catch {
         if (!cancelled) setError("We couldn't connect you to the interview. Check your connection, then reload this page.");
@@ -97,14 +127,29 @@ export default function LivePage({ params }: { params: Promise<{ token: string }
   const say = (action: "repeat" | "end") =>
     void room.current?.localParticipant.publishData(control(action), { topic: "control", reliable: true });
 
+  /** Mic/camera on-off. A deliberate toggle is not an incident (no strike); unexpected loss still is. */
+  const toggle = (kind: "mic" | "camera") => {
+    const r = room.current;
+    if (!r) return;
+    const next = kind === "mic" ? !micOn : !camOn;
+    deliberate.current[kind === "mic" ? "mic_lost" : "camera_lost"] = !next;
+    if (kind === "mic") {
+      setMicOn(next);
+      void r.localParticipant.setMicrophoneEnabled(next);
+    } else {
+      setCamOn(next);
+      void r.localParticipant.setCameraEnabled(next);
+    }
+  };
+
   const strike = parseStrike(attrs.strike);
   const prompt = parsePrompt(attrs.prompt);
   const phase = attrs.phase ?? "";
   const tile = tileFor(attrs.agent_state);
-  const elapsed = (now - started) / 1000;
+  const elapsed = started ? (now - started) / 1000 : 0;
   const strikeLeft = strike ? Math.max(0, Math.ceil(strike.seconds_left - (now - strikeAt) / 1000)) : 0;
   const copy = strike ? STRIKE_COPY[strike.kind] : null;
-  const mark = (kind: StrikeKind) => (lost[kind] ? "ctl static lost" : "ctl static");
+  const ctlClass = (kind: StrikeKind, on: boolean) => `ctl ${on ? "on" : "off"}${lost[kind] ? " lost" : ""}`;
 
   return (
     <div className={`app ${tile}`}>
@@ -142,14 +187,14 @@ export default function LivePage({ params }: { params: Promise<{ token: string }
             </div>
           </div>
           <div className="controls">
-            <div className={mark("camera_lost")}>
+            <button className={ctlClass("camera_lost", camOn)} onClick={() => toggle("camera")} aria-pressed={camOn}>
               <div className="ic"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="2.5" /><path d="M15.5 10.5l6-3.5v10l-6-3.5" /></svg></div>
-              <span>{lost.camera_lost ? "Camera lost" : "Camera"}</span>
-            </div>
-            <div className={mark("mic_lost")}>
+              <span>{lost.camera_lost ? "Camera lost" : camOn ? "Camera on" : "Camera off"}</span>
+            </button>
+            <button className={ctlClass("mic_lost", micOn)} onClick={() => toggle("mic")} aria-pressed={micOn}>
               <div className="ic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" /></svg></div>
-              <span>{lost.mic_lost ? "Mic lost" : "Mic"}</span>
-            </div>
+              <span>{lost.mic_lost ? "Mic lost" : micOn ? "Mic on" : "Mic off"}</span>
+            </button>
             <button className="ctl" onClick={() => say("repeat")}>
               <div className="ic"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7" /><path d="M4 4v4.5h4.5" /></svg></div>
               <span>Repeat question</span>
@@ -168,6 +213,21 @@ export default function LivePage({ params }: { params: Promise<{ token: string }
         </aside>
       </div>
 
+      {!agentHere && dropped === null && !ENDED.has(phase) && !error && (
+        <div className="overlay">
+          <div className="sheet">
+            <div style={{ color: "var(--forest)", marginBottom: 14 }}>
+              <Icon name="loader" size={28} />
+            </div>
+            <h2>{started ? "Vox disconnected" : "Vox is joining…"}</h2>
+            <p>
+              {started
+                ? "Your interviewer dropped from the call. Waiting for them to rejoin. Your answers are saved."
+                : "The interview starts when your interviewer joins. Keep this tab open. This usually takes a few seconds."}
+            </p>
+          </div>
+        </div>
+      )}
       {strike && copy && !ENDED.has(phase) && (
         <div className="overlay" role="alertdialog">
           <div className="sheet">
