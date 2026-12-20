@@ -39,6 +39,30 @@ def _ms(at, base) -> int:
     return int((at - base).total_seconds() * 1000)
 
 
+def criteria_for_eval(criteria) -> list[dict]:
+    """Stored role criteria -> the shape the evaluator reads.
+
+    `roles.criteria` is written by POST /roles as `{id, name, weight, anchors}` (what the
+    role builder sends), while the evaluator keys on `key`. Translate once here so the
+    evaluator never has to know how a role was stored. An entry that already carries a
+    `key` is passed through, so both shapes work.
+    """
+    out = []
+    for c in criteria or []:
+        key = c.get("key") or c.get("id")
+        if not key:
+            continue
+        out.append(
+            {
+                "key": key,
+                "name": c.get("name") or key,
+                "weight": c.get("weight", 1),
+                "description": c.get("description", ""),
+            }
+        )
+    return out
+
+
 async def _load(session: AsyncSession, interview_id: uuid.UUID) -> dict:
     head = (await session.execute(_INTERVIEW, {"id": interview_id})).first()
     if head is None:
@@ -72,7 +96,7 @@ async def _load(session: AsyncSession, interview_id: uuid.UUID) -> dict:
     return {
         "end_reason": head.end_reason or "completed",
         "state": head.state or {},
-        "criteria": head.criteria or [],
+        "criteria": criteria_for_eval(head.criteria),
         "questions": head.questions or [],
         "duration_s": head.duration_s or 900,
         "turns": turns,

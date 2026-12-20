@@ -78,13 +78,16 @@ def build_metrics(
     ]
 
     by_seq = {m["seq"]: m for m in turn_metrics}
+    # Only measured turns: a turn without a metric is not a fast turn, and None cannot
+    # be sorted, so an unmeasured turn must never reach the percentile.
     e2es = []
     words = 0
     for t in turns:
         if t["speaker"] != "candidate":
             continue
         m = by_seq.get(t["seq"]) or {}
-        e2es.append(m.get("e2e_ms"))
+        if m.get("e2e_ms") is not None:
+            e2es.append(m["e2e_ms"])
         words += len((t.get("text") or "").split())
 
     asked = cp.get("asked") or []

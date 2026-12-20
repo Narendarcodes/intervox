@@ -147,3 +147,18 @@ def test_output_keys_match_the_table_columns():
     from app.eval.metrics import COLUMNS
 
     assert set(_m()) == set(COLUMNS)
+
+
+def test_turn_without_a_metrics_row_does_not_crash_or_skew():
+    """A candidate turn with no metrics row must not reach the percentile (None is unsortable)."""
+    m = build_metrics(
+        turns=TURNS,
+        turn_metrics=[{"seq": 2, "e2e_ms": 950, "words": 13}],  # seq 4 has none
+        events=EVENTS,
+        state=STATE,
+        questions_planned=3,
+        duration_s=900,
+        active_ms=14000,
+    )
+    assert m["e2e_p50_ms"] == 950 and m["e2e_p95_ms"] == 950
+    assert m["over_budget_turns"] == 0
