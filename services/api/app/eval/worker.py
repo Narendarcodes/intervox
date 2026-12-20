@@ -13,6 +13,9 @@ import re
 MAX_ATTEMPTS = 3
 
 _RETRYABLE = (RuntimeError, TimeoutError, OSError, ConnectionError)
+# Anything that is not a retryable provider error is a defect in our own code or the
+# model's schema: retrying cannot help, so the job fails on the spot.
+_NOT_RETRYABLE = (ValueError, TypeError, KeyError, LookupError)
 _REDACT = re.compile(r"(sk-[A-Za-z0-9_\-]{8,}|Bearer\s+[A-Za-z0-9._\-]+)")
 
 
@@ -42,7 +45,7 @@ async def run_job(interview_id, jobs, *, evaluate, on_failure=None, retry_on=_RE
                     await _maybe_await(on_failure(message))
                 return None
             continue
-        except Exception as exc:  # noqa: BLE001 - any non-retryable error fails the job
+        except _NOT_RETRYABLE as exc:
             # not retryable: fail now rather than spend two more LLM calls
             message = redact(str(exc) or type(exc).__name__)
             await jobs.record_attempt(message)
